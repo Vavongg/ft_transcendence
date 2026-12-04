@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import Home from './pages/Home'
+import GameStub from './pages/GameStub'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
 import Signup from './pages/Signup'
@@ -21,6 +22,10 @@ export default function App() {
         <Route path="/profile" element={
           <RequireAuth>
             <Profile />
+          </RequireAuth>}/>
+        <Route path="/game-stub" element={
+          <RequireAuth>
+            <GameStub />
           </RequireAuth>}/>
         <Route path="*" element={<p>Page introuvable</p>} />
       </Route>
