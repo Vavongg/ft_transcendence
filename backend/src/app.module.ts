@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ChatModule } from './chat/chat.module';
+import { GameModule } from './game/game.module';
 
 import { AbilityImportService } from './api/api-abilities';
 import {
@@ -18,7 +19,7 @@ import { LobbyModule } from './lobby/lobby.module';
 import { GameStubModule } from './game-stub/game-stub.module';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule, LobbyModule, GameStubModule],
+  imports: [PrismaModule, ChatModule, AuthModule, LobbyModule, GameModule, GameStubModule],
   controllers: [ImportController],
   providers: [
     ImportAllDataService,
