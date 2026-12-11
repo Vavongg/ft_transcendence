@@ -1,0 +1,33 @@
+import { createContext, useContext } from 'react';
+import type { Socket } from 'socket.io-client';
+
+export type Room = {
+  roomId: string;
+  roomPlayers : { userId: number; username: string }[];
+  roomStatus: 'playing' | 'finished';
+  roomResult?: RoomResult;
+}
+
+export type RoomResult = {
+  winnerId: number;
+  winnerName: string;
+  loserId: number;
+  loserName: string;
+}
+
+export type LobbyContextValue = {
+  socket: Socket | null;
+  room: Room | null;
+  clearRoom: () => void;
+}
+
+export const LobbySocketContext = createContext<LobbyContextValue | undefined>(undefined);
+
+export function useLobbySocket() {
+  const socket = useContext(LobbySocketContext);
+
+  if (socket === undefined) {
+    throw new Error('useLobbySocket must be used inside LobbyProvider');
+  }
+  return socket;
+}

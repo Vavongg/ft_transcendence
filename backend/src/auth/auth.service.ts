@@ -74,7 +74,7 @@ export class AuthService {
             sameSite: 'lax',
             secure: process.env.NODE_ENV === 'production',
             path: '/',
-            maxAge: 60 * 60 * 1000, //expiration du cookie dans 1h comme Json Websocket token (JWT). garder cohérent avec token jwt
+            maxAge:  5 * 60 * 60 * 1000, //expiration du cookie dans 5h comme Json Websocket token (JWT). garder cohérent avec token jwt
         }); //envoie automatique de cookie au navigateur sans passer par return
         return {user: { id: user.id, username: user.username, email: user.email, avatar: user.avatar}};
     }
