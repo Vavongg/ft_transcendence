@@ -7,7 +7,7 @@ export class GameStubService {
     roomId: string,
     players: [StubPlayer, StubPlayer],
     onEnd: (result: StubGameResult) => void,
-    delayMs = 1500,
+    delayMs =  60 * 1000, //vous pouvez changer la duré du match ici
   ): NodeJS.Timeout {
     const [first, second] = players;
     if (first.userId === second.userId) {

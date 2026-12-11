@@ -50,7 +50,7 @@ export default function ChatPanel() {
         socket.on('disconnect', () => setConnected(false));
         socket.on('connect_error', () => setConnected(false));
         socket.on('chat:history', (history: Message[]) => setMessages(history));
-        socket.on('notification', (message: string) => {
+        socket.on('chat:notification', (message: string) => {
           setNotification(message);
         });
         socket.on('chat:message', (message: Message) => {
@@ -58,6 +58,10 @@ export default function ChatPanel() {
         });
         socket.on('chat:error', (err: { message: string }) => setError(err.message));
         socket.on('exception', () => setError('Message invalide'));
+        socket.on('session:replaced', () => {
+          setError('Your account has been signed in from another location.');
+          setConnected(false);
+        });
         return () => { 
             socket.disconnect();
             socketRef.current = null;

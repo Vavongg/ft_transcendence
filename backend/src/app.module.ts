@@ -14,10 +14,11 @@ import { ImportController } from './app.controller';
 import { ImportAllDataService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { LobbyModule } from './lobby/lobby.module';
 import { GameStubModule } from './game-stub/game-stub.module';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule, GameStubModule],
+  imports: [PrismaModule, ChatModule, AuthModule, LobbyModule, GameStubModule],
   controllers: [ImportController],
   providers: [
     ImportAllDataService,

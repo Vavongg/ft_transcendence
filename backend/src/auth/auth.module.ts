@@ -16,7 +16,7 @@ if (!jwtSecret) {
     JwtModule.register({
       global: true,
       secret: jwtSecret,
-      signOptions: { expiresIn: '1h'}, // penser a ajotuer un refresh token pour eviter la deconexion de l'user au bout d'1h
+      signOptions: { expiresIn: '5h'}, // penser a ajotuer un refresh token pour eviter la deconexion de l'user au bout d'1h
     })
   ],
   controllers: [AuthController],

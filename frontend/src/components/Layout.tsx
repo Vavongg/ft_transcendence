@@ -1,12 +1,15 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import ChatPanel from '../pages/Chat'
 import { useAuth } from '../context/auth.ts'
+import { useLobbySocket } from '../context/lobbySocket.ts'
 
 // Enveloppe les pages avec la navigation et le panneau de chat partagé.
 // ici qu'on gere la connexion, inscription, chat, deconnexion
+// penser a custom room qd le jeu sera implémenté
 export default function Layout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const { room } = useLobbySocket();
 
   const handleLogout = async () => {
     await logout();
@@ -19,7 +22,12 @@ export default function Layout() {
           {!loading && user && (
             <>
               <span><strong>{user.username}</strong></span>
-              <NavLink to="/">Accueil</NavLink> 
+              <NavLink to="/">Lobby</NavLink> 
+              {room && (
+                <NavLink to="/room">
+                  {room.roomStatus === 'playing' ? 'Room: ongoing' : 'Room: result'} 
+                </NavLink>
+              )}
               <NavLink to="/profile">Profil</NavLink>
               <button type="button" onClick={handleLogout}>
                 Déconnexion
