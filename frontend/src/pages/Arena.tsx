@@ -619,7 +619,8 @@ export default function Arena()
   const navigate = useNavigate();
   const socketRef = useRef<Socket | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const logEndRef = useRef<HTMLDivElement>(null);
+  const logContainerRef = useRef<HTMLDivElement>(null);
+  const logAtBottomRef = useRef(true);
   const playbackIdRef = useRef<number>(0);
 
   const [liveView, setLiveView] = useState<PlayerView | null>(null);
@@ -746,7 +747,9 @@ export default function Arena()
 
   useEffect(() =>
   {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const journal = logContainerRef.current;
+    if (journal && logAtBottomRef.current)
+      journal.scrollTop = journal.scrollHeight;
   }, [battleLog]);
 
   useEffect(() =>
@@ -1242,22 +1245,29 @@ export default function Arena()
 
           <div
             aria-label="Journal de combat"
-            className="flex max-h-48 flex-col rounded-xl border border-white/10 bg-slate-950/80 p-3 lg:max-h-none"
+            className="relative h-48 min-h-0 min-w-0 overflow-hidden rounded-xl border border-white/10 bg-slate-950/80 lg:h-auto"
           >
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="absolute inset-0 flex min-h-0 flex-col p-3">
+            <p className="mb-2 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Journal du combat
             </p>
             <div
               aria-live="polite"
               aria-atomic="false"
-              className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs text-slate-200"
+              ref={logContainerRef}
+              onScroll={(event) =>
+              {
+                const journal = event.currentTarget;
+                logAtBottomRef.current = journal.scrollHeight - journal.scrollTop - journal.clientHeight <= 8;
+              }}
+              className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden overscroll-contain break-words pr-1 text-xs text-slate-200"
             >
               {battleLog.map((entry, idx) => (
                 <p key={idx} className={entry.startsWith('---') ? 'pt-1 font-bold text-amber-300' : ''}>
                   {entry}
                 </p>
               ))}
-              <div ref={logEndRef} />
+            </div>
             </div>
           </div>
         </div>
