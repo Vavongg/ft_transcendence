@@ -1,9 +1,28 @@
-import { Body, Post, Get, Res, Req, Controller, HttpCode, UseGuards } from '@nestjs/common';
+import type {
+  Request,
+  Response,
+} from 'express';
+
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+
 import { AuthService } from './auth.service';
-import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import type { Response, Request } from 'express';
-import { JwtAuthGuard, type JwtPayload } from './jwt-auth.guard';
+import { RegisterDto } from './dto/register.dto';
+import { GoogleProfile } from './google-auth';
+import {
+  JwtAuthGuard,
+  type JwtPayload,
+} from './jwt-auth.guard';
 
 @Controller('api/auth')
 export class AuthController {
@@ -19,6 +38,22 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response){ // header Set-cookie 
     // Vérifie identifiants, signe le JWT, pose le cookie HttpOnly sur `res`
     return this.authService.login(dto, res);
+  }
+
+  @Post('google')
+  @UseGuards(AuthGuard('google'))
+googleAuth(): void { // Rediction vers Google pour l'authentification
+  }
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googlecallBack(
+    @Req() req: Request & {user: GoogleProfile}, 
+    @Res({ passthrough: true }) res: Response) 
+    {
+      await this.authService.loginWithGoogle(req.user, res);
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      return res.redirect(`${frontendUrl}/login?googleAuth=success`);
   }
 
   @Post('logout')
