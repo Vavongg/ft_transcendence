@@ -86,17 +86,9 @@ export class AuthService {
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    const token = await this.jwt.signAsync({
-      sub: user.id,
-      username: user.username,
-    });
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 5 * 60 * 60 * 1000, //expiration du cookie dans 5h comme Json Websocket token (JWT). garder cohérent avec token jwt
-    }); //envoie automatique de cookie au navigateur sans passer par return
+
+    await this.issueAccessTokenCookie(user, user.username, res);
+
     return {
       user: {
         id: user.id,
@@ -113,7 +105,7 @@ export class AuthService {
       select: { id: true, username: true, email: true, avatar: true },
     });
     if (!user) {
-      const baseUsername = googleUser.username.slice(0, 30);
+      const baseUsername = googleUser.username.slice(0, 28); // Limite à 28 caractères pour permettre l'ajout d'un suffixe
       let uniqueUsername = baseUsername;
       let suffix = 1;
       while (
@@ -122,7 +114,7 @@ export class AuthService {
           select: { id: true }, // Vérifie si l'ID existe
         })
       ) {
-        uniqueUsername = `${baseUsername}.slice(0, 30)${suffix}`;
+        uniqueUsername = `${baseUsername.slice(0, 28)}${suffix}`;
         suffix++;
       }
 
@@ -140,17 +132,62 @@ export class AuthService {
         },
       });
     }
-    const token = await this.jwt.signAsync({
-      sub: user.id,
-      username: user.username,
+
+    await this.issueAccessTokenCookie(user, user.username, res);
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        avatar: user.avatar,
+      },
+    };
+  }
+
+  async loginWith42(
+    fortyTwoUser: {
+      fortyTwoId: string;
+      username: string;
+      email: string;
+      avatar: string | null;
+    },
+    res: Response,
+  ) {
+    let user = await this.prisma.user.findUnique({
+      where: { email: fortyTwoUser.email },
+      select: { id: true, username: true, email: true, avatar: true },
     });
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 5 * 60 * 60 * 1000, // expiration du cookie dans 5h comme Json Websocket token (JWT). garder cohérent avec token jwt
-    });
+    if (!user) {
+      const baseUsername = fortyTwoUser.username.slice(0, 28);
+      let uniqueUsername = baseUsername;
+      let suffix = 1;
+      while (
+        await this.prisma.user.findUnique({
+          where: { username: uniqueUsername },
+          select: { id: true }, // Vérifie si l'ID existe
+        })
+      ) {
+        uniqueUsername = `${baseUsername.slice(0, 30)}${suffix}`;
+        suffix++;
+      }
+
+      user = await this.prisma.user.create({
+        data: {
+          username: uniqueUsername,
+          email: fortyTwoUser.email,
+          avatar: fortyTwoUser.avatar,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          avatar: true,
+        },
+      });
+    }
+    await this.issueAccessTokenCookie(user, user.username, res);
+
     return {
       user: {
         id: user.id,
@@ -184,5 +221,23 @@ export class AuthService {
       secure: process.env.NODE_ENV === 'production',
       path: '/',
     });
+  }
+
+  private async issueAccessTokenCookie(
+    user: { id: number; username: string },
+    username: string,
+    res: Response,
+  ): Promise<void> {
+    const token = await this.jwt.signAsync({
+      sub: user.id,
+      username: user.username,
+    });
+    res.cookie('access_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 5 * 60 * 60 * 1000, // //expiration du cookie dans 5h comme Json Websocket token (JWT). garder cohérent avec token jwt
+    }); //envoie automatique de cookie au navigateur sans passer par return
   }
 }

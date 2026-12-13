@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { AuthService } from './auth.service';
-import { AuthController } from './auth.controller';
-import { JwtAuthGuard } from './jwt-auth.guard';
+
 import { PrismaModule } from '../prisma/prisma.module';
+import { FortyTwoStrategy } from './42-auth';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { GoogleStrategy } from './google-auth';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 const jwtSecret = process.env.JWT_SECRET; //process: environnement du systeme
 if (!jwtSecret) {
@@ -16,10 +19,10 @@ if (!jwtSecret) {
     JwtModule.register({
       global: true,
       secret: jwtSecret,
-      signOptions: { expiresIn: '1h'}, // penser a ajotuer un refresh token pour eviter la deconexion de l'user au bout d'1h
-    })
+      signOptions: { expiresIn: '1h' }, // penser a ajotuer un refresh token pour eviter la deconexion de l'user au bout d'1h
+    }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
+  providers: [AuthService, JwtAuthGuard, GoogleStrategy, FortyTwoStrategy],
 })
 export class AuthModule {}
