@@ -57,6 +57,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "@types/passport-42": "^1.1.2",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/supertest": "^7.0.0",
     "dotenv-cli": "^11.1.0",

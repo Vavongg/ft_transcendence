@@ -45,7 +45,7 @@ export class AuthController {
     return this.authService.login(dto, res);
   }
 
-  @Post('google')
+  @Get('google')
   @UseGuards(AuthGuard('google'))
   googleAuth(): void {
     // Rediction vers Google pour l'authentification
@@ -55,14 +55,14 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   async googlecallBack(
     @Req() req: Request & { user: GoogleProfile },
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
   ) {
     await this.authService.loginWithGoogle(req.user, res);
     const frontendUrl = process.env.FRONTEND_URL || 'https://localhost:5173';
     return res.redirect(`${frontendUrl}/login?googleAuth=success`);
   }
 
-  @Post('42')
+  @Get('42')
   @UseGuards(AuthGuard('42'))
   fortyTwoAuth(): void {
     // Redirection vers 42 pour l'authentification
@@ -72,7 +72,7 @@ export class AuthController {
   @UseGuards(AuthGuard('42'))
   async fortyTwoCallBack(
     @Req() req: Request & { user: FortyTwoProfile },
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
   ) {
     await this.authService.loginWith42(req.user, res);
     const frontendUrl = process.env.FRONTEND_URL || 'https://localhost:5173';

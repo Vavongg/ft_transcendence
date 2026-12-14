@@ -1,4 +1,5 @@
-import { Strategy } from 'passport-google-oauth20';
+import { Strategy as PassportCoreStrategy } from 'passport';
+import Strategy from 'passport-42';
 
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
@@ -10,8 +11,17 @@ export type FortyTwoProfile = {
   avatar: string | null;
 };
 
+
+// Masque les types non exporté de passport-42
+type StrategyConstructor = new (...args: any[]) => PassportCoreStrategy;
+
+const FortyTwoBaseStrategy = PassportStrategy(
+  Strategy as unknown as StrategyConstructor,
+  '42',
+);
+
 @Injectable()
-export class FortyTwoStrategy extends PassportStrategy(Strategy, '42') {
+export class FortyTwoStrategy extends FortyTwoBaseStrategy {
   constructor() {
     super({
       clientID: process.env.FORTYTWO_CLIENT_ID!,
