@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "elo" INTEGER NOT NULL DEFAULT 1000;
+
+-- AlterTable
+ALTER TABLE "Game" ADD COLUMN     "eloChange" INTEGER NOT NULL DEFAULT 0;

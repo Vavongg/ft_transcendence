@@ -17,8 +17,35 @@ export interface GameDataSource {
 
 export const GAME_RESULT_STORE = Symbol('GAME_RESULT_STORE');
 
+// Variation de classement ELO calculée au moment de l'enregistrement
+export interface EloOutcome {
+  winnerBefore: number;
+  winnerAfter: number;
+  loserBefore: number;
+  loserAfter: number;
+}
+
 export interface GameResultStore {
-  saveResult(winnerUserId: number, loserUserId: number): Promise<void>;
+  // Enregistre le combat et met à jour l'ELO des deux joueurs. Renvoie la variation (ou rien si
+  // l'implémentation ne gère pas l'ELO).
+  saveResult(winnerUserId: number, loserUserId: number): Promise<EloOutcome | void>;
+}
+
+// ---------- Classement ----------
+
+export const GAME_RANKING_SOURCE = Symbol('GAME_RANKING_SOURCE');
+
+export interface RankingEntry {
+  rank: number;
+  id: number;
+  username: string;
+  avatar: string | null;
+  elo: number;
+}
+
+export interface RankingSource {
+  top(limit: number): Promise<RankingEntry[]>;
+  get(userId: number): Promise<RankingEntry | null>;
 }
 
 // ---------- Réglages ----------

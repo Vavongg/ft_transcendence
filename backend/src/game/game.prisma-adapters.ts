@@ -6,7 +6,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MoveRow, PokemonRow } from './game.mapper';
-import type { GameDataSource, GameResultStore } from './game.tokens';
+import { computeElo } from './elo';
+import type { EloOutcome, GameDataSource, GameResultStore, RankingEntry, RankingSource } from './game.tokens';
 
 @Injectable()
 export class PrismaGameDataSource implements GameDataSource {
@@ -62,7 +63,50 @@ export class PrismaGameResultStore implements GameResultStore {
 
   // Le modèle Game exige un gagnant ET un perdant : une égalité n'est donc pas enregistrée
   // (GameService ne l'appelle pas dans ce cas).
-  async saveResult(winnerUserId: number, loserUserId: number): Promise<void> {
-    await this.prisma.game.create({ data: { winnerId: winnerUserId, loserId: loserUserId } });
+  // Tout se fait dans une transaction : lecture des ELO, calcul, mise à jour des deux joueurs
+  // et création du combat. Si une étape échoue, rien n'est modifié.
+  async saveResult(winnerUserId: number, loserUserId: number): Promise<EloOutcome> {
+    return this.prisma.$transaction(async (tx) => {
+      const [winner, loser] = await Promise.all([
+        tx.user.findUniqueOrThrow({ where: { id: winnerUserId }, select: { elo: true } }),
+        tx.user.findUniqueOrThrow({ where: { id: loserUserId }, select: { elo: true } }),
+      ]);
+      const change = computeElo(winner.elo, loser.elo);
+      await tx.user.update({ where: { id: winnerUserId }, data: { elo: change.winnerAfter } });
+      await tx.user.update({ where: { id: loserUserId }, data: { elo: change.loserAfter } });
+      await tx.game.create({
+        data: { winnerId: winnerUserId, loserId: loserUserId, eloChange: change.delta },
+      });
+      return {
+        winnerBefore: change.winnerBefore,
+        winnerAfter: change.winnerAfter,
+        loserBefore: change.loserBefore,
+        loserAfter: change.loserAfter,
+      };
+    });
+  }
+}
+
+@Injectable()
+export class PrismaRankingSource implements RankingSource {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async top(limit: number): Promise<RankingEntry[]> {
+    const users = await this.prisma.user.findMany({
+      orderBy: [{ elo: 'desc' }, { id: 'asc' }],
+      take: limit,
+      select: { id: true, username: true, avatar: true, elo: true },
+    });
+    return users.map((u, index) => ({ rank: index + 1, ...u }));
+  }
+
+  async get(userId: number): Promise<RankingEntry | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true, avatar: true, elo: true },
+    });
+    if (!user) return null;
+    const better = await this.prisma.user.count({ where: { elo: { gt: user.elo } } });
+    return { rank: better + 1, ...user };
   }
 }
