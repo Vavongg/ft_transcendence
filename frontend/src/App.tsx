@@ -7,6 +7,7 @@ import Profile from './pages/Profile'
 import Signup from './pages/Signup'
 import Lobby from './pages/Lobby'
 import Room from './pages/Room'
+import Arena from './pages/Arena'
 
 // Déclare les routes accessibles et applique le fond commun de l'application. Donc sert juste a changer l'affichage
 export default function App() {
@@ -17,6 +18,10 @@ export default function App() {
         <Route path="/" element={
           <RequireAuth>
             <Lobby />
+          </RequireAuth>} />
+        <Route path="/arena" element={
+          <RequireAuth>
+            <Arena />
           </RequireAuth>} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
