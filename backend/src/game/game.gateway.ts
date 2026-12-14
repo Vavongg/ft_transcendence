@@ -18,19 +18,11 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import type { Namespace, Socket } from 'socket.io';
-import type { JwtPayload } from '../auth/jwt-auth.guard';
+import { socketAuthMiddleware } from '../auth/socket-auth';
+import type { SocketUser } from '../auth/socket-auth';
 import type { Action } from './engine/types';
 import { GameService } from './game.service';
 import type { GameErrorCode, GameResult } from './game.service';
-
-function readCookie(header: string | undefined, name: string): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(';')) {
-    const cookie = part.trim();
-    if (cookie.startsWith(`${name}=`)) return cookie.slice(name.length + 1);
-  }
-  return undefined;
-}
 
 const roomOf = (userId: number): string => `user:${userId}`;
 
@@ -41,11 +33,6 @@ const ERROR_MESSAGES: Record<GameErrorCode, string> = {
   INVALID_ACTION: 'Action refusée',
   INVALID_OPPONENT: 'Adversaire invalide',
 };
-
-interface SocketUser {
-  userId: number;
-  username: string;
-}
 
 @WebSocketGateway({ namespace: 'game', cors: { origin: '*' } })
 export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
@@ -62,22 +49,10 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     });
   }
 
-  // Vérifie le JWT (cookie) avant toute connexion au namespace, comme le fait le chat.
+  // Vérifie le JWT (cookie) avant toute connexion au namespace : même middleware que le lobby
+  // (auth/socket-auth.ts).
   afterInit(server: Namespace): void {
-    server.use((socket, next) => {
-      const token = readCookie(socket.handshake.headers.cookie, 'access_token');
-      if (!token) return next(new Error('Unauthorized'));
-      this.jwt
-        .verifyAsync<JwtPayload>(token)
-        .then((payload) => {
-          if (typeof payload.sub !== 'number' || typeof payload.username !== 'string') {
-            return next(new Error('Unauthorized'));
-          }
-          socket.data.user = { userId: payload.sub, username: payload.username } satisfies SocketUser;
-          next();
-        })
-        .catch(() => next(new Error('Unauthorized')));
-    });
+    server.use(socketAuthMiddleware(this.jwt));
   }
 
   async handleConnection(client: Socket): Promise<void> {

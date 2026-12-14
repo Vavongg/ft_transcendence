@@ -178,6 +178,30 @@ describe('fin de combat', () => {
     expect(h.service.isInBattle(BOB)).toBe(false);
   });
 
+  it("envoie à chaque joueur son changement d'ELO (game:elo) une fois le résultat enregistré", async () => {
+    const h = fastVsSlow();
+    h.saveResult.mockResolvedValue({ winnerBefore: 1000, winnerAfter: 1016, loserBefore: 1000, loserAfter: 984 });
+    startBattle(h);
+    h.service.forfeit(BOB);
+    expect(count(h, ALICE, 'game:elo')).toBe(0); // pas avant l'enregistrement
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const [ended] = payloads<Ended>(h, ALICE, 'game:ended');
+    expect(payloads(h, ALICE, 'game:elo')).toEqual([{ battleId: ended.battleId, before: 1000, after: 1016, delta: 16 }]);
+    expect(payloads(h, BOB, 'game:elo')).toEqual([{ battleId: ended.battleId, before: 1000, after: 984, delta: -16 }]);
+  });
+
+  it("pas de game:elo si l'enregistrement échoue ou ne renvoie rien", async () => {
+    const h = fastVsSlow();
+    startBattle(h);
+    h.service.forfeit(BOB);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(count(h, ALICE, 'game:elo')).toBe(0);
+    expect(count(h, BOB, 'game:elo')).toBe(0);
+  });
+
   it("une erreur d'enregistrement ne casse pas la fin du combat", async () => {
     const h = fastVsSlow();
     h.saveResult.mockRejectedValue(new Error('clé étrangère'));

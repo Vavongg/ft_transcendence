@@ -20,7 +20,7 @@ import { getPlayerView } from './engine/view';
 import type { PlayerView } from './engine/view';
 import { GameDataService } from './game.data';
 import { defaultGameOptions, GAME_OPTIONS, GAME_RESULT_STORE } from './game.tokens';
-import type { GameOptions, GameResultStore } from './game.tokens';
+import type { EloOutcome, GameOptions, GameResultStore } from './game.tokens';
 
 type Side = 0 | 1;
 const SIDES: readonly Side[] = [0, 1];
@@ -37,6 +37,7 @@ export type GameServerEvent =
   | 'game:update'
   | 'game:state'
   | 'game:ended'
+  | 'game:elo'
   | 'game:opponent';
 
 export interface GameNotification {
@@ -316,12 +317,30 @@ export class GameService implements OnModuleDestroy {
     const loserUserId = battle.userIds.find((id) => id !== winnerUserId);
     if (loserUserId === undefined) return;
     try {
-      void Promise.resolve(this.store.saveResult(winnerUserId, loserUserId)).catch((error) =>
-        this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`),
-      );
+      void Promise.resolve(this.store.saveResult(winnerUserId, loserUserId))
+        .then((elo) => {
+          if (elo) this.notifyElo(battle.id, winnerUserId, loserUserId, elo);
+        })
+        .catch((error) => this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`));
     } catch (error) {
       this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`);
     }
+  }
+
+  // Envoie à chaque joueur son propre changement d'ELO (game:elo), une fois le résultat enregistré
+  private notifyElo(battleId: string, winnerUserId: number, loserUserId: number, elo: EloOutcome): void {
+    this.notify(winnerUserId, 'game:elo', {
+      battleId,
+      before: elo.winnerBefore,
+      after: elo.winnerAfter,
+      delta: elo.winnerAfter - elo.winnerBefore,
+    });
+    this.notify(loserUserId, 'game:elo', {
+      battleId,
+      before: elo.loserBefore,
+      after: elo.loserAfter,
+      delta: elo.loserAfter - elo.loserBefore,
+    });
   }
 
   // ---------------------------------------------------------------------------
