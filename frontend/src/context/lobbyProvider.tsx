@@ -24,9 +24,18 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setsocket(connection);
 
+        // Room dont le combat se joue sur /arena : la page Arena affiche elle-même le résultat
+        let arenaRoomId: string | null = null;
+
         const onMatchFound = (gameRoom: Room) => {
+          if (gameRoom.realGame) {
+            arenaRoomId = gameRoom.roomId;
+            setRoom(gameRoom);
+            navigateRef.current('/arena');
+            return;
+          }
           setRoom(gameRoom);
-           navigateRef.current('/room');
+          navigateRef.current('/room');
         }
 
         type GameEndPayload = {
@@ -34,6 +43,13 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
           result : RoomResult;
         }
         const onGameEnd = (payload: GameEndPayload) => {
+          if (payload.roomId === arenaRoomId) {
+            // Combat terminé : la room n'a plus d'utilité, on libère le joueur pour une nouvelle recherche
+            arenaRoomId = null;
+            connection.emit('room:leave');
+            setRoom(null);
+            return;
+          }
           setRoom((current) => {
             if (!current || current.roomId !== payload.roomId) {
               return current;

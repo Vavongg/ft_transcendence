@@ -20,6 +20,7 @@ export type RoomResult = {
   winnerName: string;
   loserId: number;
   loserName: string;
+  draw?: boolean; // égalité : winner/loser sont alors arbitraires (les deux premiers joueurs)
 }
 
 export type Room = {
