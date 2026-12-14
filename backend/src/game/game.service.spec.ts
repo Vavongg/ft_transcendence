@@ -1,4 +1,4 @@
-import { makeMon } from './engine/__tests__/helpers';
+import { makeMon, makeMove } from './engine/__tests__/helpers';
 import type { BattlePokemon } from './engine/types';
 import type { BattleEvent } from './engine/types';
 import type { PlayerView } from './engine/view';
@@ -392,5 +392,80 @@ describe('connexions', () => {
     const before = h.notes.length;
     jest.advanceTimersByTime(10_000);
     expect(h.notes.length).toBe(before);
+  });
+});
+
+describe('abonnement à la fin des combats (onBattleEnd)', () => {
+  it('prévient les abonnés avec le gagnant, le perdant et la raison (KO)', () => {
+    const weak = makeMon({ spe: 50 });
+    weak.currentHp = 10;
+    const h = setup([makeMon({ spe: 150 })], [weak]);
+    const listener = jest.fn();
+    h.service.onBattleEnd(listener);
+    startBattle(h);
+
+    h.service.submitAction(ALICE, MOVE0);
+    h.service.submitAction(BOB, MOVE0);
+
+    const [ended] = payloads<Ended>(h, ALICE, 'game:ended');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({
+      battleId: ended.battleId,
+      userIds: [ALICE, BOB],
+      usernames: ['Alice', 'Bob'],
+      winnerId: ALICE,
+      loserId: BOB,
+      reason: 'ko',
+    });
+  });
+
+  it('un forfait est transmis avec la raison forfeit', () => {
+    const h = fastVsSlow();
+    const listener = jest.fn();
+    h.service.onBattleEnd(listener);
+    startBattle(h);
+    h.service.forfeit(ALICE);
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ winnerId: BOB, loserId: ALICE, reason: 'forfeit' }));
+  });
+
+  it('une égalité est transmise avec winnerId et loserId à null', () => {
+    const fail = makeMove({ category: 'status', power: null, inflictsStatus: { status: 'brn', chance: 100 } });
+    const a = makeMon({ spe: 150, moves: [fail] });
+    const b = makeMon({ spe: 50, moves: [fail] });
+    for (const mon of [a, b]) { mon.status = 'psn'; mon.currentHp = 1; }
+    const h = setup([a], [b]);
+    const listener = jest.fn();
+    h.service.onBattleEnd(listener);
+    startBattle(h);
+
+    h.service.submitAction(ALICE, MOVE0);
+    h.service.submitAction(BOB, MOVE0);
+
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ winnerId: null, loserId: null, reason: 'ko' }));
+    expect(h.saveResult).not.toHaveBeenCalled();
+  });
+
+  it("la fonction renvoyée désabonne l'abonné", () => {
+    const h = fastVsSlow();
+    const listener = jest.fn();
+    const unsubscribe = h.service.onBattleEnd(listener);
+    unsubscribe();
+    startBattle(h);
+    h.service.forfeit(BOB);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("l'exception d'un abonné n'empêche ni les autres abonnés, ni l'enregistrement du résultat", () => {
+    const h = fastVsSlow();
+    const bad = jest.fn(() => { throw new Error('boom'); });
+    const good = jest.fn();
+    h.service.onBattleEnd(bad);
+    h.service.onBattleEnd(good);
+    startBattle(h);
+
+    expect(() => h.service.forfeit(BOB)).not.toThrow();
+    expect(good).toHaveBeenCalledTimes(1);
+    expect(h.saveResult).toHaveBeenCalledWith(ALICE, BOB);
+    expect(count(h, ALICE, 'game:ended')).toBe(1);
   });
 });

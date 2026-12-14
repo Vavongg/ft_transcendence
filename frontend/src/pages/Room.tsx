@@ -22,7 +22,7 @@ export default function Room() {
     return(
         <div className= "flex flex-col gap-3 w-full rounded-2xl border border-white/10 bg-black/45 p-8 shadow-xl ">
             <h1 className="text-center text-2xl font-bold">
-                {finished ? (won ? 'Win' : 'Lose') : 'In Game'}
+                {finished ? (result?.draw ? 'Draw' : won ? 'Win' : 'Lose') : 'In Game'}
             </h1>
             {!finished && (
                 <div className="flex aspect-video items-center justify-center rounded-xl border border-white/10 bg-black/30">
@@ -36,8 +36,14 @@ export default function Room() {
             </ul>
             {finished && result ? (
                 <>
-                    <p className="text-center">Winner : {result.winnerName}</p>
-                    <p className="text-center text-white/60"> Loser : {result.loserName}</p>
+                    {result.draw ? (
+                        <p className="text-center">Draw</p>
+                    ) : (
+                        <>
+                            <p className="text-center">Winner : {result.winnerName}</p>
+                            <p className="text-center text-white/60"> Loser : {result.loserName}</p>
+                        </>
+                    )}
                     <button type="button" onClick={leaveRoom} className="rounded bg-white/10 px-4 py-2">
                         Back to lobby
                     </button>

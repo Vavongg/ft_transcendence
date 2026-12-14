@@ -6,6 +6,7 @@ export type Room = {
   roomPlayers : { userId: number; username: string }[];
   roomStatus: 'playing' | 'finished';
   roomResult?: RoomResult;
+  realGame?: boolean; // true : le combat se joue sur /arena (vrai jeu), sinon sur /room (faux jeu)
 }
 
 export type RoomResult = {
@@ -13,6 +14,7 @@ export type RoomResult = {
   winnerName: string;
   loserId: number;
   loserName: string;
+  draw?: boolean;
 }
 
 export type LobbyContextValue = {
