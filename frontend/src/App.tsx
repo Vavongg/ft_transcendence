@@ -4,6 +4,9 @@ import RequireAuth from './components/RequireAuth'
 import GameStub from './pages/GameStub'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
+import Ranking from './pages/Ranking.tsx'
+import Friends from './pages/Friends'
+import UsersList from './pages/Users'
 import Signup from './pages/Signup'
 import Lobby from './pages/Lobby'
 import Room from './pages/Room'
@@ -28,6 +31,18 @@ export default function App() {
         <Route path="/profile" element={
           <RequireAuth>
             <Profile />
+          </RequireAuth>}/>
+        <Route path="/ranking" element={
+          <RequireAuth>
+            <Ranking />
+          </RequireAuth>}/>
+        <Route path="/friends" element={
+          <RequireAuth>
+            <Friends />
+          </RequireAuth>}/>
+        <Route path="/users" element={
+          <RequireAuth>
+            <UsersList />
           </RequireAuth>}/>
         <Route path="/room" element={
           <RequireAuth>
