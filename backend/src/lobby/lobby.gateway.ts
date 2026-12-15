@@ -15,7 +15,6 @@ import { Namespace, Socket } from 'socket.io';
 import { socketAuthMiddleware, type SocketUser  } from '../auth/socket-auth';
 import type { Room } from './lobby.service';
 import { CreateMessageDto } from '../chat/dto/create-message.dto';
-import { GameStubService } from '../game-stub/game-stub.service' // DEBUG GPT game, a remplacer par le vrai jeu
 import { GameService } from '../game/game.service';
 import type { BattleEndEvent } from '../game/game.service';
 
@@ -24,15 +23,10 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
     constructor (
         private readonly jwt: JwtService,
         private readonly lobbyService: LobbyService,
-        private readonly gameStub: GameStubService, // DEBUG GPT game, a remplacer par le vrai jeu
         private readonly game: GameService,
     ){
-        // Le vrai jeu (module game) remplace le faux jeu quand LOBBY_REAL_GAME=true.
-        // Désactivé par défaut tant que le front n'a pas d'écran de combat.
-        this.useRealGame = process.env.LOBBY_REAL_GAME === 'true';
         this.unsubscribeBattleEnd = this.game.onBattleEnd((event) => this.handleBattleEnd(event));
     }
-    private readonly useRealGame: boolean;
     private readonly unsubscribeBattleEnd: () => void;
 
     onModuleDestroy() {
@@ -121,15 +115,10 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         if (!room) {
             return;
         }
-        if (this.useRealGame) {
-            if (!this.startRealGame(room)) {
-                return; // combat impossible : la room est annulée, personne n'est prévenu d'un match
-            }
-            this.emitMatchFound(room, true);
-            return;
+        if (!this.startRealGame(room)) {
+            return; // combat impossible : la room est annulée, personne n'est prévenu d'un match
         }
-        this.emitMatchFound(room, false);
-        this.startStubGame(room);  // DEBUG GPT game, a remplacer par le vrai jeu
+        this.emitMatchFound(room);
     }
 
     // Lance le vrai combat (module game). Renvoie false et annule la room si ce n'est pas possible
@@ -150,7 +139,7 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         return false;
     }
 
-    // Fin d'un vrai combat : ferme la room correspondante et prévient les joueurs (game:end).
+    // Fin d'un vrai combat : prévient les joueurs (game:end).
     private handleBattleEnd(event: BattleEndEvent) {
         const room = this.lobbyService.getRoom(event.userIds[0]) ?? this.lobbyService.getRoom(event.userIds[1]);
         if (!room || room.roomStatus !== 'playing') {
@@ -205,34 +194,19 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         }
     }
 
-    // Abandon d'un joueur dans une partie en cours. Avec le vrai jeu, c'est GameService qui termine
+    // Abandon d'un joueur dans une partie en cours. C'est GameService qui termine
     // le combat (et handleBattleEnd prévient les joueurs) : on renvoie alors null.
     private forfeit(userId: number): Room | null {
-        if (this.useRealGame) {
-            const forfeited = this.game.forfeit(userId);
+        const forfeited = this.game.forfeit(userId);
             if (forfeited.ok) {
                 return null;
             }
-        }
         return this.lobbyService.forfeitGame(userId);
     }
 
     private socketOf(userId: number): Socket | undefined {
         const socketId = this.activeLobbySockets.get(userId);
         return socketId ? this.server.sockets.get(socketId) : undefined;
-    }
-
-    private startStubGame(room: Room) { // DEBUG GPT game, a remplacer par le vrai jeu
-        const [first, second] = room.roomPlayers;
-        if (!first || !second) {
-            return;
-        }
-        this.gameStub.start(room.roomId, [first, second], (result) => {
-        const finished = this.lobbyService.finishGame(room.roomId, result);
-        if (finished) {
-            this.notifyGameEnd(finished);
-        }
-    });
     }
 
     @SubscribeMessage('matchmaking:cancel')
@@ -246,14 +220,13 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         }
     }
 
-    // realGame: indique au front qu'un vrai combat l'attend sur /game (page /arena) et non sur la room de debug
-    private emitMatchFound(room: Room, realGame: boolean){
+    private emitMatchFound(room: Room){
         for(const player of room.roomPlayers){
             const socketId = this.activeLobbySockets.get(player.userId);
             if(socketId) {
                 const socket = this.server.sockets.get(socketId);
                 if(socket){
-                    socket.emit('matchmaking:found', { ...room, realGame });
+                    socket.emit('matchmaking:found', room);
                 }
             }
         }

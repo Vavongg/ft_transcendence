@@ -7,7 +7,6 @@ export type Room = {
   roomStatus: 'playing' | 'finished';
   roomResult?: RoomResult;
   messages: RoomChatMessage[];
-  realGame?: boolean; // true : le combat se joue sur /arena (vrai jeu), sinon sur /room (faux jeu)
 }
 
 export type RoomChatMessage = {

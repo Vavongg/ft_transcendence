@@ -24,7 +24,7 @@ export default function Layout() {
               <span><strong>{user.username}</strong></span>
               <NavLink to="/">Lobby</NavLink> 
               {room && (
-                <NavLink to="/room">
+                <NavLink to={room.roomStatus === 'playing' ? '/arena' : '/room'}>
                   {room.roomStatus === 'playing' ? 'Room: ongoing' : 'Room: result'} 
                 </NavLink>
               )}
