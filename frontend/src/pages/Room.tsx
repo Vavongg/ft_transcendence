@@ -29,29 +29,34 @@ export default function Room() {
                     <p className="text-white/60">Partie en cours…</p>
                 </div>
             )} 
-            <ul className="rounded-xl border border-white/10 p-4">
-                {room.roomPlayers.map((player) => (
-                    <li key={player.userId}>{player.username}</li>
-                ))}
-            </ul>
-            {finished && result ? (
+            {finished && result && !result.draw && (
+                <img
+                    src={won ? '/win.gif' : '/lose.gif'}
+                    alt={won ? 'Victoire' : 'Défaite'}
+                    className="mx-auto max-h-80 w-auto rounded-xl object-contain"
+                />
+            )}
+            {finished && result && result.draw && (
+                <img
+                    src={'/draw.gif'}
+                    alt={"Match nul"}
+                    className="mx-auto max-h-80 w-auto rounded-xl object-contain"
+                />
+            )}
+            {finished && result && (
                 <>
                     {result.draw ? (
                         <p className="text-center">Draw</p>
                     ) : (
                         <>
-                            <p className="text-center">Winner : {result.winnerName}</p>
+                            <p className="text-center text-2xl font-bold"> Winner : {result.winnerName}</p>
                             <p className="text-center text-white/60"> Loser : {result.loserName}</p>
                         </>
                     )}
-                    <button type="button" onClick={leaveRoom} className="rounded bg-white/10 px-4 py-2">
-                        Back to lobby
+                    <button type="button" onClick={leaveRoom} className="rounded bg-white/10 px-4 py-2 border">
+                        Back to Lobby
                     </button>
                 </>
-            ) : (
-                <button type="button" onClick={() => socket?.emit('game:forfait')} className="rounded border-red-400/60 bg-red-400/10 text-red-200 border">
-                    Forfeit
-                </button>
             )}
         </div>
     );
