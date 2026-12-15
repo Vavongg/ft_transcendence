@@ -6,6 +6,7 @@ import {
     OnGatewayDisconnect,
     SubscribeMessage,
     ConnectedSocket,
+    MessageBody,
 } from '@nestjs/websockets';
 import { OnModuleDestroy } from '@nestjs/common';
 import { JwtService } from "@nestjs/jwt";
@@ -13,6 +14,7 @@ import { LobbyService } from './lobby.service';
 import { Namespace, Socket } from 'socket.io';
 import { socketAuthMiddleware, type SocketUser  } from '../auth/socket-auth';
 import type { Room } from './lobby.service';
+import { CreateMessageDto } from '../chat/dto/create-message.dto';
 import { GameStubService } from '../game-stub/game-stub.service' // DEBUG GPT game, a remplacer par le vrai jeu
 import { GameService } from '../game/game.service';
 import type { BattleEndEvent } from '../game/game.service';
@@ -167,6 +169,39 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         });
         if (finished) {
             this.notifyGameEnd(finished);
+        }
+    }
+
+    @SubscribeMessage('room:chat:send')
+    handleRoomChatSend(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() dto: CreateMessageDto
+    ){
+        const user = client.data.user as SocketUser | undefined;
+            if (!user) {
+                return;
+        }
+        const room = this.lobbyService.getRoom(user.userId);
+        if (!room) {
+            return;
+        }
+        const content = typeof dto?.content === 'string' ? dto.content.trim() : '';
+        if (!content || content.length > 1000) {
+            client.emit('room:chat:error', {
+                code: 'INVALID_MESSAGE',
+                message: 'Message vide ou trop long (1000 max)',
+            });
+            return;
+        }
+        const message = this.lobbyService.addRoomMessage(room.roomId, user.userId, content);
+        if (!message) {
+            return;
+        }
+        for (const player of room.roomPlayers) {
+            if (room.leftPlayers.has(player.userId)) {
+                continue;
+            }
+            this.socketOf(player.userId)?.emit('room:chat:message', {roomId: room.roomId, message});
         }
     }
 

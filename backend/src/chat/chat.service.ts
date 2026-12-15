@@ -13,7 +13,7 @@ export class ChatService {
     private nextId = 1;
 
     createMessage(sender: string, content: string): ChatMessage {
-        const message = {
+        const message: ChatMessage = {
           id: this.nextId++,
           sender,
           content,

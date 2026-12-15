@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useAuth } from './auth';
-import { LobbySocketContext, type Room, type RoomResult } from './lobbySocket';
+import { LobbySocketContext, type Room, type RoomResult, type RoomChatMessage } from './lobbySocket';
 import { useNavigate } from 'react-router-dom';
 
 export function LobbyProvider({ children }: {children: ReactNode}) {
@@ -38,6 +38,23 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
           navigateRef.current('/room');
         }
 
+        type RoomChatPayload = {
+          roomId: string;
+          message: RoomChatMessage;
+        };
+
+        const onRoomChatMessage = (payload: RoomChatPayload) => {
+          setRoom((current) => {
+            if (!current || current.roomId !== payload.roomId) {
+            return current;
+            }
+            return {
+              ...current,
+              messages: [...current.messages, payload.message],
+            };
+          });
+        };
+
         type GameEndPayload = {
           roomId: string;
           result : RoomResult;
@@ -65,11 +82,13 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
         const onDisconnect = () => {setRoom(null)};
         
         connection.on('matchmaking:found', onMatchFound);
+        connection.on('room:chat:message', onRoomChatMessage);
         connection.on('game:end', onGameEnd);
         connection.on('disconnect', onDisconnect);
 
         return () => {
             connection.off('matchmaking:found', onMatchFound);
+            connection.off('room:chat:message', onRoomChatMessage);
             connection.off('game:end', onGameEnd);
             connection.off('disconnect', onDisconnect);
             connection.disconnect();

@@ -6,8 +6,17 @@ export type Room = {
   roomPlayers : { userId: number; username: string }[];
   roomStatus: 'playing' | 'finished';
   roomResult?: RoomResult;
+  messages: RoomChatMessage[];
   realGame?: boolean; // true : le combat se joue sur /arena (vrai jeu), sinon sur /room (faux jeu)
 }
+
+export type RoomChatMessage = {
+  id: number;
+  userId: number;
+  sender: string;
+  content: string;
+  createdAt: string;
+};
 
 export type RoomResult = {
   winnerId: number;

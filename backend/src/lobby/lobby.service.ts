@@ -23,12 +23,21 @@ export type RoomResult = {
   draw?: boolean; // égalité : winner/loser sont alors arbitraires (les deux premiers joueurs)
 }
 
+export type RoomChatMessage = {
+  id: number;
+  userId: number;
+  sender: string;
+  content: string;
+  createdAt: string;
+};
+
 export type Room = {
   roomId: string;
   roomPlayers : RoomPlayer[];
   roomStatus: RoomStatus;
   roomResult?: RoomResult;
   leftPlayers: Set<number>;
+  messages: RoomChatMessage[];
 }
 
 @Injectable()
@@ -36,6 +45,7 @@ export class LobbyService {
     private readonly players = new Map<number, LobbyPlayer>();
     private readonly queue : number [] = [];
     private readonly rooms = new Map<string, Room>()
+    private nextMessageId = 1;
 
     addPlayer(userId: number, username: string) {
       this.players.set(userId, { 
@@ -94,9 +104,30 @@ export class LobbyService {
         ],
         roomStatus: 'playing',
         leftPlayers: new Set(),
+        messages: [],
       };
       this.rooms.set(room.roomId, room);
       return room;
+  }
+
+  addRoomMessage(roomId: string, userId: number, content: string): RoomChatMessage | null {
+    const room = this.rooms.get(roomId);
+    if(!room || room.leftPlayers.has(userId)){
+      return null;
+    }
+    const player = room.roomPlayers.find((p) => p.userId === userId);
+    if (!player) {
+      return null;
+    }
+    const message: RoomChatMessage = {
+      id: this.nextMessageId++,
+      userId,
+      sender: player.username,
+      content,
+      createdAt: new Date().toISOString(),
+    };
+    room.messages.push(message);
+    return message;
   }
 
     getRoom(userId: number): Room | undefined{
