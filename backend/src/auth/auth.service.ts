@@ -101,7 +101,7 @@ export class AuthService {
 
   async loginWithGoogle(googleUser: GoogleProfile, res: Response) {
     let user = await this.prisma.user.findUnique({
-      where: { email: googleUser.email },
+      where: { googleId: googleUser.googleId },
       select: { id: true, username: true, email: true, avatar: true },
     });
     if (!user) {
@@ -155,7 +155,7 @@ export class AuthService {
     res: Response,
   ) {
     let user = await this.prisma.user.findUnique({
-      where: { email: fortyTwoUser.email },
+      where: { FourtyTwoProfile: fortyTwoUser.fortyTwoId },
       select: { id: true, username: true, email: true, avatar: true },
     });
     if (!user) {

@@ -1,28 +1,30 @@
 model User {
-    id        Int      @id @default(autoincrement())
-    email     String   @unique
-    username  String   @unique
-    password  String?
-    avatar    String?  @default("default-avatar.png")
-    isOnline  Boolean  @default(false)
-    elo       Int      @default(1000)
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    id               Int      @id @default(autoincrement())
+    email            String   @unique
+    googleId         String?  @unique
+    FourtyTwoProfile String?  @unique
+    username         String   @unique
+    password         String?
+    avatar           String?  @default("default-avatar.png")
+    isOnline         Boolean  @default(false)
+    elo              Int      @default(1000)
+    createdAt        DateTime @default(now())
+    updatedAt        DateTime @updatedAt
 
-    sentFriendRequests     FriendRequest[] @relation("sentFriendRequests")
-    receivedFriendRequests FriendRequest[] @relation("receivedFriendRequests")
-    blockedUsers            BlockedUserStatus[]   @relation("blockerUsers")
-    blockedByUsers           BlockedUserStatus[]   @relation("blockedByUsers")
+    sentFriendRequests     FriendRequest[]     @relation("sentFriendRequests")
+    receivedFriendRequests FriendRequest[]     @relation("receivedFriendRequests")
+    blockedUsers           BlockedUserStatus[] @relation("blockerUsers")
+    blockedByUsers         BlockedUserStatus[] @relation("blockedByUsers")
 
     gamesAsWinner Game[] @relation("Winner")
-    gamesAsLoser Game[] @relation("Loser")
+    gamesAsLoser  Game[] @relation("Loser")
 
     channels Channel[] @relation("ChannelMembers")
     messages Message[] @relation("MessageSender")
 }
 
-model FriendRequest{
-    id         Int      @id @default(autoincrement())
+model FriendRequest {
+    id         Int                 @id @default(autoincrement())
     senderId   Int
     receiverId Int
     status     FriendRequestStatus @default(PENDING)
@@ -38,9 +40,9 @@ enum FriendRequestStatus {
 }
 
 model BlockedUserStatus {
-    id         Int      @id @default(autoincrement())
-    blockerId  Int
-    blockedId  Int
+    id        Int @id @default(autoincrement())
+    blockerId Int
+    blockedId Int
 
     blocker User @relation("blockerUsers", fields: [blockerId], references: [id])
     blocked User @relation("blockedByUsers", fields: [blockedId], references: [id])
