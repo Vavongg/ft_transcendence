@@ -87,7 +87,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.issueAccessTokenCookie(user, user.username, res);
+    await this.issueAccessTokenCookie(user, res);
 
     return {
       user: {
@@ -133,7 +133,7 @@ export class AuthService {
       });
     }
 
-    await this.issueAccessTokenCookie(user, user.username, res);
+    await this.issueAccessTokenCookie(user, res);
 
     return {
       user: {
@@ -186,7 +186,7 @@ export class AuthService {
         },
       });
     }
-    await this.issueAccessTokenCookie(user, user.username, res);
+    await this.issueAccessTokenCookie(user, res);
 
     return {
       user: {
@@ -225,7 +225,6 @@ export class AuthService {
 
   private async issueAccessTokenCookie(
     user: { id: number; username: string },
-    username: string,
     res: Response,
   ): Promise<void> {
     const token = await this.jwt.signAsync({

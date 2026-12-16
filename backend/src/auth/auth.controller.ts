@@ -82,7 +82,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   logout(@Res({ passthrough: true }) res: Response): void {
-    res.clearCookie('access_token', { path: '/' });
+    this.authService.logout(res);
   }
 
   @UseGuards(JwtAuthGuard)
