@@ -6,7 +6,7 @@ export default function Ranking() {
     return null;
   }
   return (
-    <div className="p-6 flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/45 shadow-xl ">
+    <div className="p-6 flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/60 shadow-xl ">
       <h1 className="text-2xl font-bold">Top ELO </h1>
       <p> A definir ici: Je vous laisse gerer ca. </p>
     </div>

@@ -60,7 +60,7 @@ export default function Signup() {
     }
   return(
       <form onSubmit={handleSignup} className="flex h-full  items-center justify-center p-6">
-        <section className="flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/45 p-8 shadow-xl ">
+        <section className="flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/60 p-8 shadow-xl ">
           <h1 className="mb-6 text-center text-2xl font-bold">Sign up</h1>
           <input
             aria-label="Ton id"

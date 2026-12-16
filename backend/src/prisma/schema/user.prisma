@@ -21,27 +21,31 @@ model User {
     messages Message[] @relation("MessageSender")
 }
 
-model FriendRequest{
-    id         Int      @id @default(autoincrement())
-    senderId   Int
-    receiverId Int
-    status     FriendRequestStatus @default(PENDING)
+model FriendRequest {
+  id         Int                 @id @default(autoincrement())
+  senderId   Int
+  receiverId Int
+  status     FriendRequestStatus @default(PENDING)
 
-    sender   User @relation("sentFriendRequests", fields: [senderId], references: [id])
-    receiver User @relation("receivedFriendRequests", fields: [receiverId], references: [id])
+  sender   User @relation("sentFriendRequests", fields: [senderId], references: [id])
+  receiver User @relation("receivedFriendRequests", fields: [receiverId], references: [id])
+
+  @@unique([senderId, receiverId])
 }
 
 enum FriendRequestStatus {
-    PENDING
-    ACCEPTED
-    REJECTED
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 model BlockedUserStatus {
-    id         Int      @id @default(autoincrement())
-    blockerId  Int
-    blockedId  Int
+  id        Int @id @default(autoincrement())
+  blockerId Int
+  blockedId Int
 
-    blocker User @relation("blockerUsers", fields: [blockerId], references: [id])
-    blocked User @relation("blockedByUsers", fields: [blockedId], references: [id])
+  blocker User @relation("blockerUsers", fields: [blockerId], references: [id])
+  blocked User @relation("blockedByUsers", fields: [blockedId], references: [id])
+
+  @@unique([blockerId, blockedId])
 }
