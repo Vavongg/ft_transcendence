@@ -8,32 +8,12 @@ import {
     ConnectedSocket,
     MessageBody,
 } from '@nestjs/websockets';
-import {Server, Socket} from 'socket.io';
+import { socketAuthMiddleware, type SocketUser } from '../auth/socket-auth';
+import { Server, Socket} from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-import type { JwtPayload } from '../auth/jwt-auth.guard';
-import {CreateMessageDto } from './dto/create-message.dto';
+import { CreateMessageDto } from './dto/create-message.dto';
 import { ChatService } from './chat.service';
 import { UsePipes, ValidationPipe } from '@nestjs/common';
-
-type ChatUser = {
-    userId: number;
-    username: string;
-};
-
-function readCookie(header: string | undefined, name: string): string | undefined{
-    if (!header) {
-        return (undefined);
-    }
-    const parts = header.split(';');
-    for (const part of parts){
-        const cookie = part.trim();
-        const prefix = `${name}=`;
-        if(cookie.startsWith(prefix)){
-            return cookie.slice(prefix.length);
-        }
-    }
-    return undefined;
-}
 
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
 @WebSocketGateway({cors: {origin:'*'}})
@@ -44,47 +24,44 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     ){}
     @WebSocketServer()
     server: Server;
-    afterInit(server: Server) { //hook appelé 1x apres le démarrage de l'app
-        server.use(async (socket, next) => { // ce que j'ai demandé de faire a chaque entrée
-            const token = readCookie(socket.handshake.headers.cookie,'access_token',);
-            if (!token) {
-                return next(new Error('Unauthorized'));
-            }
-            try {
-                const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-                if (typeof payload.sub !== 'number' || typeof payload.username !== 'string') {
-                    return next(new Error('Unauthorized'));
-                }
-                const user: ChatUser = {
-                    userId: payload.sub,
-                    username: payload.username,
-                };
-                socket.data.user = user;
-                next();
-            } catch {
-                next(new Error('Unauthorized'));
-            }
-        });
+    afterInit(server: Server) {
+        server.use(socketAuthMiddleware(this.jwt));
     }
 
+    private readonly activeChatSockets = new Map<number, string>();
     handleConnection(client: Socket) {
-        const user = client.data.user as ChatUser | undefined;
+        const user = client.data.user as SocketUser | undefined;
         if (!user) {
             client.disconnect();
             return;
         }
+        const previousId = this.activeChatSockets.get(user.userId);
+        this.activeChatSockets.set(user.userId, client.id);
+        if (previousId && previousId !== client.id) {
+            const previous = this.server.sockets.sockets.get(previousId);
+            if (previous) {
+                previous.emit('session:replaced', {reason: 'ACCOUNT_CONNECTED_ELSEWHERE',});
+                previous.disconnect(true);
+            }
+        } 
         void client.join('general');
         console.log(`Client connecté :${client.id} ${user.username}`);
         client.emit('chat:history', this.ChatService.history());
-        this.server.to('general').emit('notification', `${user.username} joined the chat`);
+        this.server.to('general').emit('chat:notification', `${user.username} joined the chat`);
     }
 
     handleDisconnect(client: Socket) {
-        const user = client.data.user as ChatUser | undefined;
+        const user = client.data.user as SocketUser | undefined;
         const username = user?.username ?? client.id;
-
+        if (!user) {
+            return;
+        }
+        if (this.activeChatSockets.get(user.userId) !== client.id) {
+            return;
+        }
+        this.activeChatSockets.delete(user.userId);
         console.log(`Client déconnecté : ${username}`);
-        this.server.to('general').emit('notification', `${username} left the chat`);
+        this.server.to('general').emit('chat:notification', `${username} left the chat`);
     }
 
     @SubscribeMessage('chat:send')
@@ -92,7 +69,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         @ConnectedSocket() client: Socket,
         @MessageBody() dto: CreateMessageDto
     ){
-        const user = client.data.user as ChatUser | undefined;
+        const user = client.data.user as SocketUser | undefined;
         if (!user) {
             client.disconnect();
             return;

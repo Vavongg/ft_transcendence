@@ -20,7 +20,7 @@ import { getPlayerView } from './engine/view';
 import type { PlayerView } from './engine/view';
 import { GameDataService } from './game.data';
 import { defaultGameOptions, GAME_OPTIONS, GAME_RESULT_STORE } from './game.tokens';
-import type { GameOptions, GameResultStore } from './game.tokens';
+import type { EloOutcome, GameOptions, GameResultStore } from './game.tokens';
 
 type Side = 0 | 1;
 const SIDES: readonly Side[] = [0, 1];
@@ -37,6 +37,7 @@ export type GameServerEvent =
   | 'game:update'
   | 'game:state'
   | 'game:ended'
+  | 'game:elo'
   | 'game:opponent';
 
 export interface GameNotification {
@@ -55,6 +56,16 @@ export type GameErrorCode =
 export type GameResult = { ok: true } | { ok: false; code: GameErrorCode; reason?: string };
 
 export type EndReason = 'ko' | 'forfeit' | 'timeout' | 'disconnect';
+
+// Fin d'un combat, transmise aux modules qui l'ont lancé (ex. le lobby) via onBattleEnd()
+export interface BattleEndEvent {
+  battleId: string;
+  userIds: [number, number];
+  usernames: [string, string];
+  winnerId: number | null; // null = égalité
+  loserId: number | null;
+  reason: EndReason;
+}
 
 interface ActiveBattle {
   id: string;
@@ -75,6 +86,7 @@ export class GameService implements OnModuleDestroy {
   private readonly battles = new Map<string, ActiveBattle>();
   private readonly playerBattle = new Map<number, string>(); // userId -> battleId
   private readonly connections = new Map<number, number>();  // userId -> nombre de sockets
+  private readonly endListeners = new Set<(event: BattleEndEvent) => void>();
   private readonly queue: Player[] = [];
   private notifier: ((notification: GameNotification) => void) | null = null;
 
@@ -99,6 +111,17 @@ export class GameService implements OnModuleDestroy {
   // ---------------------------------------------------------------------------
   // Connexions
   // ---------------------------------------------------------------------------
+
+  /**
+   * S'abonne à la fin des combats (tous, quelle que soit leur origine). Renvoie la fonction
+   * qui désabonne. Une exception dans un abonné n'interrompt ni les autres ni le jeu.
+   */
+  onBattleEnd(listener: (event: BattleEndEvent) => void): () => void {
+    this.endListeners.add(listener);
+    return () => {
+      this.endListeners.delete(listener);
+    };
+  }
 
   /** Un socket s'est connecté. S'il avait un combat en cours, il le reprend. */
   onConnect(userId: number): void {
@@ -312,16 +335,54 @@ export class GameService implements OnModuleDestroy {
       this.notify(userId, 'game:ended', { battleId: battle.id, winnerId: winnerUserId, reason });
     }
 
+    const loserUserId =
+      winnerUserId === null ? null : (battle.userIds.find((id) => id !== winnerUserId) ?? null);
+    this.emitBattleEnd({
+      battleId: battle.id,
+      userIds: [battle.userIds[0], battle.userIds[1]],
+      usernames: [battle.usernames[0], battle.usernames[1]],
+      winnerId: winnerUserId,
+      loserId: loserUserId,
+      reason,
+    });
+
     if (winnerUserId === null) return; // égalité : rien à enregistrer (le modèle Game exige un gagnant)
-    const loserUserId = battle.userIds.find((id) => id !== winnerUserId);
-    if (loserUserId === undefined) return;
+    if (loserUserId === null) return;
     try {
-      void Promise.resolve(this.store.saveResult(winnerUserId, loserUserId)).catch((error) =>
-        this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`),
-      );
+      void Promise.resolve(this.store.saveResult(winnerUserId, loserUserId))
+        .then((elo) => {
+          if (elo) this.notifyElo(battle.id, winnerUserId, loserUserId, elo);
+        })
+        .catch((error) => this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`));
     } catch (error) {
       this.logger.error(`Enregistrement du résultat impossible : ${String(error)}`);
     }
+  }
+
+  private emitBattleEnd(event: BattleEndEvent): void {
+    for (const listener of [...this.endListeners]) {
+      try {
+        listener(event);
+      } catch (error) {
+        this.logger.error(`Abonné onBattleEnd en erreur : ${String(error)}`);
+      }
+    }
+  }
+
+  // Envoie à chaque joueur son propre changement d'ELO (game:elo), une fois le résultat enregistré
+  private notifyElo(battleId: string, winnerUserId: number, loserUserId: number, elo: EloOutcome): void {
+    this.notify(winnerUserId, 'game:elo', {
+      battleId,
+      before: elo.winnerBefore,
+      after: elo.winnerAfter,
+      delta: elo.winnerAfter - elo.winnerBefore,
+    });
+    this.notify(loserUserId, 'game:elo', {
+      battleId,
+      before: elo.loserBefore,
+      after: elo.loserAfter,
+      delta: elo.loserAfter - elo.loserBefore,
+    });
   }
 
   // ---------------------------------------------------------------------------

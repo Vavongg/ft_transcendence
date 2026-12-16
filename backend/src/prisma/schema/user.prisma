@@ -5,6 +5,7 @@ model User {
     password  String?
     avatar    String?  @default("default-avatar.png")
     isOnline  Boolean  @default(false)
+    elo       Int      @default(1000)
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 

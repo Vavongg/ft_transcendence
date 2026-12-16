@@ -2,15 +2,18 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { GameDataService } from './game.data';
 import { GameGateway } from './game.gateway';
-import { PrismaGameDataSource, PrismaGameResultStore } from './game.prisma-adapters';
+import { GameController } from './game.controller';
+import { PrismaGameDataSource, PrismaGameResultStore, PrismaRankingSource } from './game.prisma-adapters';
 import { GameService } from './game.service';
-import { GAME_DATA_SOURCE, GAME_RESULT_STORE } from './game.tokens';
+import { GAME_DATA_SOURCE, GAME_RANKING_SOURCE, GAME_RESULT_STORE } from './game.tokens';
 
 @Module({
   imports: [PrismaModule],
+  controllers: [GameController],
   providers: [
     { provide: GAME_DATA_SOURCE, useClass: PrismaGameDataSource },
     { provide: GAME_RESULT_STORE, useClass: PrismaGameResultStore },
+    { provide: GAME_RANKING_SOURCE, useClass: PrismaRankingSource },
     GameDataService,
     GameService,
     GameGateway,

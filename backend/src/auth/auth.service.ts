@@ -168,7 +168,7 @@ export class AuthService {
           select: { id: true }, // Vérifie si l'ID existe
         })
       ) {
-        uniqueUsername = `${baseUsername.slice(0, 30)}${suffix}`;
+        uniqueUsername = `${baseUsername.slice(0, 28)}${suffix}`;
         suffix++;
       }
 
