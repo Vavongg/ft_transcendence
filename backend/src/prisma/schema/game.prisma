@@ -1,25 +1,25 @@
 model Game {
-    id        Int      @id @default(autoincrement())
-    winnerId  Int
-    loserId   Int
-    eloChange Int      @default(0)
-    createdAt DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  winnerId  Int
+  loserId   Int
+  eloChange Int      @default(0)
+  createdAt DateTime @default(now())
 
-    winner User @relation("Winner", fields: [winnerId], references: [id])
-    loser  User @relation("Loser", fields: [loserId], references: [id])
+  winner User @relation("Winner", fields: [winnerId], references: [id])
+  loser  User @relation("Loser", fields: [loserId], references: [id])
 }
 
 model Stat {
-    id   Int    @id @default(autoincrement())
-    name String @unique
+  id   Int    @id @default(autoincrement())
+  name String @unique
 }
 
 model Nature {
-    id         Int      @id @default(autoincrement())
-    natureName   String   @unique
-    decreasedStat String? 
-    increasedStat String?
-    //names
+  id            Int     @id @default(autoincrement())
+  natureName    String  @unique
+  decreasedStat String?
+  increasedStat String?
+  //names
 }
 
 // model Stat {
@@ -30,4 +30,3 @@ model Nature {
 //     IVstats IVstat[] @default(0)
 //     EVstats EVstat[] @default(0)
 // }
-

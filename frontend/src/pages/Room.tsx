@@ -20,7 +20,7 @@ export default function Room() {
         navigate('/');
     };
     return(
-        <div className= "flex flex-col gap-3 w-full rounded-2xl border border-white/10 bg-black/45 p-8 shadow-xl ">
+        <div className= "flex flex-col gap-3 w-full rounded-2xl border border-white/10 bg-black/60 p-8 shadow-xl ">
             <h1 className="text-center text-2xl font-bold">
                 {finished ? (result?.draw ? 'Draw' : won ? 'Win' : 'Lose') : 'In Game'}
             </h1>

@@ -31,7 +31,7 @@ export default function Layout() {
               <NavLink to="/profile">Profil</NavLink>
               <NavLink to="/ranking">ELO</NavLink>
               <NavLink to="/friends">Friends</NavLink>
-              <NavLink to="/Users">Users</NavLink>
+              <NavLink to="/users">Users</NavLink>
               <button type="button" onClick={handleLogout}>
                 Log out
               </button>
