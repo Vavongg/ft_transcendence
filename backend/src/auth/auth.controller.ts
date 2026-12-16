@@ -14,6 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { Throttle } from '@nestjs/throttler';
 
 import { FortyTwoProfile } from './42-auth';
 import { AuthService } from './auth.service';
@@ -29,11 +30,13 @@ import {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Throttle({ default: { ttl: 60000, limit: 10 } }) // Limite à 10 requêtes par minute pour la route de register
   @Post('register')
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  @Throttle({ default: { ttl: 60000, limit: 10 } }) // Limite à 10 requêtes par minute pour la route de login
   @Post('login')
   @HttpCode(200) // pour ok car envoie 201 par defaut pour les post (2O1: created)
   async login(
