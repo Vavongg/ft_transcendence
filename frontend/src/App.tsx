@@ -3,7 +3,7 @@ import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
-import ProfileUser from './pages/ProfileUser'
+import UserProfile from './pages/ProfileUser'
 import Ranking from './pages/Ranking.tsx'
 import Friends from './pages/Friends'
 import UsersList from './pages/Users'
@@ -34,7 +34,7 @@ export default function App() {
           </RequireAuth>}/>
         <Route path="/users/:id" element={
           <RequireAuth>
-            <ProfileUser />
+            <UserProfile />
           </RequireAuth>}/>
         <Route path="/ranking" element={
           <RequireAuth>
