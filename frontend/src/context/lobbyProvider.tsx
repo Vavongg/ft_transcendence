@@ -11,6 +11,7 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
     const navigate = useNavigate();
     const navigateRef = useRef(navigate);
     const [room, setRoom] = useState<Room | null> (null);
+    const [roomLoaded, setRoomLoaded] = useState(false);
 
     useEffect(() => {
       navigateRef.current = navigate;
@@ -24,8 +25,14 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setsocket(connection);
 
+        const onRoomState = (roomSnapshot: Room | null) => {
+          setRoom(roomSnapshot);
+          setRoomLoaded(true);
+        };
+
         const onMatchFound = (gameRoom: Room) => {
           setRoom(gameRoom);
+          setRoomLoaded(true);
           navigateRef.current('/arena');
         }
 
@@ -63,26 +70,35 @@ export function LobbyProvider({ children }: {children: ReactNode}) {
           });
           navigateRef.current('/room');
         }
-
-        const onDisconnect = () => {setRoom(null)};
         
+        connection.on('lobby:room', onRoomState);
         connection.on('matchmaking:found', onMatchFound);
         connection.on('room:chat:message', onRoomChatMessage);
         connection.on('game:end', onGameEnd);
-        connection.on('disconnect', onDisconnect);
 
         return () => {
-            connection.off('matchmaking:found', onMatchFound);
-            connection.off('room:chat:message', onRoomChatMessage);
-            connection.off('game:end', onGameEnd);
-            connection.off('disconnect', onDisconnect);
-            connection.disconnect();
-            setRoom(null);
+          connection.off('lobby:room', onRoomState);
+          connection.off('matchmaking:found', onMatchFound);
+          connection.off('room:chat:message', onRoomChatMessage);
+          connection.off('game:end', onGameEnd);
+          connection.disconnect();
+          setRoom(null);
+          setRoomLoaded(false);
         };
     }, [userId]); // indique que useEffect est relancer si ce qu'il ya dedans change.
     
     return (
-    <LobbySocketContext.Provider value={{ socket, room, clearRoom: () => setRoom(null) }}>
+    <LobbySocketContext.Provider
+      value={{
+        socket,
+        room,
+        roomLoaded,
+        clearRoom: () => {
+          setRoom(null);
+          setRoomLoaded(true);
+        },
+      }}
+    >
       {children}
     </LobbySocketContext.Provider>
   );

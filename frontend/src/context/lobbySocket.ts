@@ -28,6 +28,7 @@ export type RoomResult = {
 export type LobbyContextValue = {
   socket: Socket | null;
   room: Room | null;
+  roomLoaded: boolean;
   clearRoom: () => void;
 }
 
