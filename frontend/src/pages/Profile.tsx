@@ -23,6 +23,12 @@ export default function Profile() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +60,11 @@ export default function Profile() {
     setAvatarPreview('');
     setFormError('');
     setEditing(true);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setPasswordSuccess('');
   }
 
   function cancelEdit() {
@@ -62,6 +73,11 @@ export default function Profile() {
     setAvatarPreview('');
     setFormError('');
     setEditing(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setPasswordSuccess('');
   }
 
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
@@ -142,6 +158,59 @@ export default function Profile() {
     }
   }
 
+  async function changePassword() {
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('All fields are required.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+    setChangingPassword(true);
+
+    try {
+      const response = await fetch('/api/auth/me/editPassword', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      if (response.status === 401) {
+        setPasswordError('Current password is incorrect.');
+        return;
+      }
+      if (response.status === 403) {
+        setPasswordError("This Google/42 account does not have a password.");
+        return;
+      }
+      if (response.status === 400) {
+        setPasswordError(
+          'The new password does not meet the requirements.',
+        );
+        return;
+      }
+      if (!response.ok) {
+        setPasswordError('Unable to change password.');
+        return;
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSuccess('Password updated');
+    } 
+    catch {
+      setPasswordError('Server unavailable.');
+    } 
+    finally {
+      setChangingPassword(false);
+    }
+  }
+
   if (!profile) {
     return <p>{error || 'Loading...'}</p>;
   }
@@ -181,6 +250,59 @@ export default function Profile() {
                 className="text-sm"
               />
             </label>
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+              <h2 className="text-lg font-semibold">Update password</h2>
+
+              <label className="flex flex-col gap-1">
+                <span>Current password</span>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-base outline-none focus:border-white/30"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span>New password</span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-base outline-none focus:border-white/30"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span>Confirm new password</span>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-base outline-none focus:border-white/30"
+                />
+              </label>
+              <p className="text-xs text-white/50">
+                5 to 72 characters, with a letter, a number, and a special character.
+              </p>
+              {passwordError && (
+                <p className="text-sm text-red-400">{passwordError}</p>
+              )}
+              {passwordSuccess && (
+                <p className="text-sm text-emerald-400">{passwordSuccess}</p>
+              )}
+              <button
+                type="button"
+                onClick={() => void changePassword()}
+                disabled={changingPassword}
+                className="self-start rounded-md border border-sky-400/60 bg-sky-400/10 px-3 py-1 text-sm font-medium text-sky-200 hover:bg-sky-400/20 disabled:opacity-50"
+              >
+                {changingPassword ? 'Changing...' : 'Change password'}
+              </button>
+            </div>
             <div className="flex gap-2">
               <button
                 type="submit"
