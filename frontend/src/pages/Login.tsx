@@ -66,6 +66,18 @@ export default function Login() {
           <button type="submit" disabled={loading} className="rounded px-3 py-2">
           →
           </button>
+          <a
+            href="/api/auth/google"
+            className="rounded border border-white/20 bg-white/10 px-3 py-2 text-center text-sm font-medium hover:bg-white/15"
+          >
+            Log in with Google
+          </a>
+          <a
+            href="/api/auth/42"
+            className="rounded border border-white/20 bg-white/10 px-3 py-2 text-center text-sm font-medium hover:bg-white/15"
+          >
+            Log in with 42
+          </a>
         </section>
       </form>
   );
