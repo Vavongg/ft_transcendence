@@ -70,9 +70,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, res: Response) {
-    const username = dto.username.trim();
+    const email = dto.email.trim();
     const user = await this.prisma.user.findUnique({
-      where: { username: username },
+      where: { email: email },
       select: {
         id: true,
         username: true,
@@ -233,7 +233,7 @@ export class AuthService {
     }
     const isSamePassword = await compare(dto.newPassword, user.password);
     if(isSamePassword){
-      throw new ForbiddenException('Invalid new password');
+      throw new UnauthorizedException('Invalid new password');
     }
     const newPassword = await hash(dto.newPassword, 12);
     try {

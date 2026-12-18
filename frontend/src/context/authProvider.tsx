@@ -47,18 +47,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
     }, []);
 
-    const login = async (username: string, password: string) => {
+    const login = async (email: string, password: string) => {
         const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ email, password }),
     }).catch(() => null); // au cas ou le backend est éteind
     if (!response) {
         throw new Error('Server not available');
     }
     if (!response.ok) {
-        throw new Error(response.status === 401 ? 'Username or password incorrect.' : 'Error Server: try later.');
+        throw new Error(response.status === 401 ? 'Email or password incorrect.' : 'Error Server: try later.');
     }
     const data: { user?: User } = await response.json();
     if (!data.user) {
