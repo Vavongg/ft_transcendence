@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react';
-import { avatarSrc } from './Avatar';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
+import { avatarSrc } from "./Avatar";
 
 type PrivateProfile = {
   id: number;
@@ -9,75 +15,102 @@ type PrivateProfile = {
   bio: string | null;
   elo: number;
   createdAt: string;
-  relationship: 'self';
+  relationship: "self";
 };
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
-const ALLOWED_AVATAR_TYPES = ['image/png', 'image/jpeg'];
+const ALLOWED_AVATAR_TYPES = ["image/png", "image/jpeg"];
+
+async function fetchProfile(): Promise<PrivateProfile | null> {
+  const response = await fetch("/api/users/me", {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    return null;
+  }
+  const body = (await response.json()) as { user: PrivateProfile };
+  return body.user;
+}
 
 export default function Profile() {
   const [profile, setProfile] = useState<PrivateProfile | null>(null);
-  const [error, setError] = useState('');
-  const [bioDraft, setBioDraft] = useState('');
+  const [error, setError] = useState("");
+  const [bioDraft, setBioDraft] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState('');
-  const [formError, setFormError] = useState('');
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`/api/users/me`, {
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        setError('Impossible de charger le profil.');
+      const user = await fetchProfile();
+      if (!user) {
+        setError("Impossible de charger le profil.");
         return;
       }
-      const body = (await response.json()) as { user: PrivateProfile };
-      setProfile(body.user);
-      setBioDraft(body.user.bio ?? '');
-      setError('');
+      setProfile(user);
+      setBioDraft(user.bio ?? "");
+      setError("");
     } catch {
-      setError('Serveur indisponible.');
+      setError("Serveur indisponible.");
     }
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    fetchProfile().then(
+      (user) => {
+        if (cancelled) return;
+        if (!user) {
+          setError("Impossible de charger le profil.");
+          return;
+        }
+        setProfile(user);
+        setBioDraft(user.bio ?? "");
+        setError("");
+      },
+      () => {
+        if (!cancelled) {
+          setError("Serveur indisponible.");
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function startEdit() {
     if (!profile) return;
-    setBioDraft(profile.bio ?? '');
+    setBioDraft(profile.bio ?? "");
     setAvatarFile(null);
-    setAvatarPreview('');
-    setFormError('');
+    setAvatarPreview("");
+    setFormError("");
     setEditing(true);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError('');
-    setPasswordSuccess('');
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordError("");
+    setPasswordSuccess("");
   }
 
   function cancelEdit() {
-    setBioDraft(profile?.bio ?? '');
+    setBioDraft(profile?.bio ?? "");
     setAvatarFile(null);
-    setAvatarPreview('');
-    setFormError('');
+    setAvatarPreview("");
+    setFormError("");
     setEditing(false);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError('');
-    setPasswordSuccess('');
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordError("");
+    setPasswordSuccess("");
   }
 
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
@@ -86,32 +119,32 @@ export default function Profile() {
     if (files && files.length > 0) {
       file = files[0];
     }
-    setFormError('');
+    setFormError("");
     if (!file) {
       setAvatarFile(null);
-      setAvatarPreview('');
+      setAvatarPreview("");
       return;
     }
     if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-      event.currentTarget.value = '';
+      event.currentTarget.value = "";
       setAvatarFile(null);
-      setAvatarPreview('');
-      setFormError('L’avatar doit être un PNG ou un JPEG.');
+      setAvatarPreview("");
+      setFormError("L’avatar doit être un PNG ou un JPEG.");
       return;
     }
     if (file.size > MAX_AVATAR_SIZE) {
-      event.currentTarget.value = '';
+      event.currentTarget.value = "";
       setAvatarFile(null);
-      setAvatarPreview('');
-      setFormError('L’avatar ne doit pas dépasser 2 Mo.');
+      setAvatarPreview("");
+      setFormError("L’avatar ne doit pas dépasser 2 Mo.");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
+      if (typeof reader.result === "string") {
         setAvatarPreview(reader.result);
       } else {
-        setAvatarPreview('');
+        setAvatarPreview("");
       }
     };
     reader.readAsDataURL(file);
@@ -121,67 +154,69 @@ export default function Profile() {
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
-    setFormError('');
+    setFormError("");
     try {
-      const bioResponse = await fetch('/api/users/me', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+      const bioResponse = await fetch("/api/users/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ bio: bioDraft }),
       });
       if (!bioResponse.ok) {
-        setFormError('Impossible de sauvegarder la bio.');
+        setFormError("Impossible de sauvegarder la bio.");
         return;
       }
       if (avatarFile) {
         const formData = new FormData();
-        formData.append('avatar', avatarFile);
-        const avatarResponse = await fetch('/api/users/me/avatar', {
-          method: 'POST',
-          credentials: 'include',
+        formData.append("avatar", avatarFile);
+        const avatarResponse = await fetch("/api/users/me/avatar", {
+          method: "POST",
+          credentials: "include",
           body: formData,
         });
         if (!avatarResponse.ok) {
           await load();
-          setFormError("L'avatar n'a pas pu être envoyé. La bio a été enregistrée.");
+          setFormError(
+            "L'avatar n'a pas pu être envoyé. La bio a été enregistrée.",
+          );
           return;
         }
       }
       await load();
       setAvatarFile(null);
-      setAvatarPreview('');
+      setAvatarPreview("");
       setEditing(false);
     } catch {
-      setFormError('Serveur indisponible.');
+      setFormError("Serveur indisponible.");
     } finally {
       setSaving(false);
     }
   }
 
   async function changePassword() {
-    setPasswordError('');
-    setPasswordSuccess('');
+    setPasswordError("");
+    setPasswordSuccess("");
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordError('All fields are required.');
+      setPasswordError("All fields are required.");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('New passwords do not match.');
+      setPasswordError("New passwords do not match.");
       return;
     }
     setChangingPassword(true);
 
     try {
-      const response = await fetch('/api/auth/me/editPassword', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+      const response = await fetch("/api/auth/me/editPassword", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       if (response.status === 401) {
-        setPasswordError('Current password is incorrect.');
+        setPasswordError("Current password is incorrect.");
         return;
       }
       if (response.status === 403) {
@@ -189,30 +224,26 @@ export default function Profile() {
         return;
       }
       if (response.status === 400) {
-        setPasswordError(
-          'The new password does not meet the requirements.',
-        );
+        setPasswordError("The new password does not meet the requirements.");
         return;
       }
       if (!response.ok) {
-        setPasswordError('Unable to change password.');
+        setPasswordError("Unable to change password.");
         return;
       }
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSuccess('Password updated');
-    } 
-    catch {
-      setPasswordError('Server unavailable.');
-    } 
-    finally {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess("Password updated");
+    } catch {
+      setPasswordError("Server unavailable.");
+    } finally {
       setChangingPassword(false);
     }
   }
 
   if (!profile) {
-    return <p>{error || 'Loading...'}</p>;
+    return <p>{error || "Loading..."}</p>;
   }
 
   return (
@@ -239,7 +270,9 @@ export default function Profile() {
                 rows={4}
                 className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-base outline-none focus:border-white/30"
               />
-              <span className="self-end text-xs text-white/50">{bioDraft.length}/500</span>
+              <span className="self-end text-xs text-white/50">
+                {bioDraft.length}/500
+              </span>
             </label>
             <label className="flex flex-col gap-1">
               <span>Avatar (PNG ou JPEG, max 2 Mo)</span>
@@ -286,7 +319,8 @@ export default function Profile() {
                 />
               </label>
               <p className="text-xs text-white/50">
-                5 to 72 characters, with a letter, a number, and a special character.
+                5 to 72 characters, with a letter, a number, and a special
+                character.
               </p>
               {passwordError && (
                 <p className="text-sm text-red-400">{passwordError}</p>
@@ -300,7 +334,7 @@ export default function Profile() {
                 disabled={changingPassword}
                 className="self-start rounded-md border border-sky-400/60 bg-sky-400/10 px-3 py-1 text-sm font-medium text-sky-200 hover:bg-sky-400/20 disabled:opacity-50"
               >
-                {changingPassword ? 'Changing...' : 'Change password'}
+                {changingPassword ? "Changing..." : "Change password"}
               </button>
             </div>
             <div className="flex gap-2">
@@ -309,7 +343,7 @@ export default function Profile() {
                 disabled={saving}
                 className="rounded-md border border-emerald-400/60 bg-emerald-400/10 px-3 py-1 text-sm font-medium text-emerald-200 hover:bg-emerald-400/20 disabled:opacity-50"
               >
-                {saving ? 'Saving...' : 'Save'}
+                {saving ? "Saving..." : "Save"}
               </button>
               <button
                 type="button"
@@ -337,7 +371,7 @@ export default function Profile() {
             <p>email : {profile.email}</p>
             <p>ELO : {profile.elo}</p>
             <p>Since : {new Date(profile.createdAt).toLocaleDateString()}</p>
-            <p>Bio : {profile.bio || 'Aucune bio'}</p>
+            <p>Bio : {profile.bio || "Aucune bio"}</p>
             <button
               type="button"
               onClick={startEdit}
