@@ -48,10 +48,11 @@ export class LobbyService {
     private nextMessageId = 1;
 
     addPlayer(userId: number, username: string) {
+      const room = this.getRoom(userId);
       this.players.set(userId, { 
         userId, 
         username, 
-        status: 'idle' });
+        status: room ? 'in_game' : 'idle' });
       return this.getLobbyState();
     }
 
