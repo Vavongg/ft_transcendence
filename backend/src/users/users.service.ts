@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { AVATAR_DIR, avatarFilePath, detectAvatarExtension, isValidAvatarFilename, MAX_AVATAR_SIZE, storedAvatarFilename, type AvatarUpload} from './avatar';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 
 export type Relationship ='self' | 'none' | 'friends' | 'blocked' | 'blocked_by';
 
@@ -13,6 +17,7 @@ const USER_PROFILE_SELECT = {
   id: true,
   username: true,
   avatar: true,
+  bio: true,
   elo: true,
   createdAt: true,
 } as const;
@@ -35,6 +40,7 @@ export class UsersService {
                 username: true,
                 email: true,
                 avatar: true,
+                bio: true,
                 elo: true,
                 createdAt: true,
             },
@@ -45,6 +51,93 @@ export class UsersService {
         }
         return { user: { ...user, relationship: 'self' as const } };
     };
+
+    async updateMe(userId: number, dto: UpdateProfileDto) {
+    try {
+        const user = await this.prisma.user.update({
+            where: { id: userId },
+            data: { bio: dto.bio },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                avatar: true,
+                bio: true,
+                elo: true,
+                createdAt: true,
+            },
+        });
+        return { user: { ...user, relationship: 'self' as const } };
+    } catch (error) {
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'P2025'
+        ) {
+            throw new NotFoundException('Utilisateur introuvable');
+        }
+        throw error;
+    }
+}
+
+    async updateAvatar(userId: number, file: AvatarUpload | undefined) {
+    if (!file || file.buffer.length === 0) {
+        throw new BadRequestException('Avatar file is required');
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+        throw new BadRequestException('Avatar must be 2 MB or smaller');
+    }
+
+    const extension = detectAvatarExtension(file.buffer);
+    if (!extension) {
+        throw new BadRequestException(
+            'Avatar must be a PNG or JPEG image',
+        );
+    }
+    const current = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { avatar: true },
+    });
+    if (!current) {
+        throw new NotFoundException('Utilisateur introuvable');
+    }
+
+    await mkdir(AVATAR_DIR, { recursive: true });
+    const filename = `${randomUUID()}.${extension}`;
+    const filePath = avatarFilePath(filename);
+    await writeFile(filePath, file.buffer);
+
+    try {
+        const user = await this.prisma.user.update({
+            where: { id: userId },
+            data: { avatar: `/api/users/avatar/${filename}` },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                avatar: true,
+                bio: true,
+                elo: true,
+                createdAt: true,
+            },
+        });
+        const oldFilename = storedAvatarFilename(current.avatar);
+        if (oldFilename && oldFilename !== filename) {
+            await unlink(avatarFilePath(oldFilename)).catch(() => undefined);
+        }
+        return { user: { ...user, relationship: 'self' as const } };
+    } catch (error) {
+        await unlink(filePath).catch(() => undefined);
+        throw error;
+    }
+}
+getAvatarPath(filename: string): string {
+    if (!isValidAvatarFilename(filename)) {
+        throw new NotFoundException('Avatar introuvable');
+    }
+    return avatarFilePath(filename);
+}
 
     async getUser(viewerId: number, targetId: number) {
         const [user, maps] = await Promise.all([
