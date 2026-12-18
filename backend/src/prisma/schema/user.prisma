@@ -2,8 +2,9 @@ model User {
     id        Int      @id @default(autoincrement())
     email     String   @unique
     username  String   @unique
+    bio       String?
     password  String?
-    avatar    String?  @default("default-avatar.png")
+    avatar    String?  @default("red.png")
     isOnline  Boolean  @default(false)
     elo       Int      @default(1000)
     createdAt DateTime @default(now())
