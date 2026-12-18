@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { avatarSrc } from './Avatar';
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { avatarSrc } from "./Avatar";
 
-type Relationship = 'self' | 'none' | 'friends' | 'blocked' | 'blocked_by';
+type Relationship = "self" | "none" | "friends" | "blocked" | "blocked_by";
 
 type PublicProfile = {
   id: number;
@@ -15,67 +15,102 @@ type PublicProfile = {
 };
 
 const relationLabel: Record<Relationship, string> = {
-  self: 'you',
-  none: 'none',
-  friends: 'friend',
-  blocked: 'blocked',
-  blocked_by: 'unavailable',
+  self: "you",
+  none: "none",
+  friends: "friend",
+  blocked: "blocked",
+  blocked_by: "unavailable",
 };
 
+async function fetchPublicProfile(id: string): Promise<PublicProfile | null> {
+  const response = await fetch(`/api/users/${id}`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    return null;
+  }
+  const body = (await response.json()) as { user: PublicProfile };
+  return body.user;
+}
+
 export default function ProfileUser() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     if (!id) {
       return;
     }
     try {
-      const response = await fetch(`/api/users/${id}`, {
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        setError('Impossible de charger le profil.');
+      const user = await fetchPublicProfile(id);
+      if (!user) {
+        setError("Impossible de charger le profil.");
         return;
       }
-      const body = (await response.json()) as { user: PublicProfile };
-      setProfile(body.user);
-      setError('');
+      setProfile(user);
+      setError("");
     } catch {
-      setError('Serveur indisponible.');
+      setError("Serveur indisponible.");
     }
   }, [id]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!id) {
+      return;
+    }
+    let cancelled = false;
 
-  async function handleAction(url: string, method: 'POST' | 'DELETE'): Promise<void> {
+    fetchPublicProfile(id).then(
+      (user) => {
+        if (cancelled) {
+          return;
+        }
+        if (!user) {
+          setError("Impossible de charger le profil.");
+          return;
+        }
+        setProfile(user);
+        setError("");
+      },
+      () => {
+        if (!cancelled) {
+          setError("Serveur indisponible.");
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  async function handleAction(
+    url: string,
+    method: "POST" | "DELETE",
+  ): Promise<void> {
     try {
       const response = await fetch(url, {
         method,
-        credentials: 'include',
+        credentials: "include",
       });
       if (!response.ok) {
-        setError('Action impossible.');
+        setError("Action impossible.");
         return;
       }
-      setError('');
+      setError("");
       await load();
     } catch {
-      setError('Serveur indisponible.');
+      setError("Serveur indisponible.");
     }
   }
-
   if (!profile) {
-    return <p>{error || 'Loading...'}</p>;
+    return <p>{error || "Loading..."}</p>;
   }
 
-  const canAddFriend = profile.relationship === 'none';
-  const canBlock = profile.relationship === 'none' || profile.relationship === 'friends';
-  const canUnblock = profile.relationship === 'blocked';
+  const canAddFriend = profile.relationship === "none";
+  const canBlock =
+    profile.relationship === "none" || profile.relationship === "friends";
+  const canUnblock = profile.relationship === "blocked";
 
   return (
     <div className="rounded-2xl border border-white/10 bg-black/60 p-8 shadow-xl">
@@ -87,7 +122,7 @@ export default function ProfileUser() {
           <p>ELO : {profile.elo}</p>
           <p>Since : {new Date(profile.createdAt).toLocaleDateString()}</p>
           <p>Relation : {relationLabel[profile.relationship]}</p>
-          <p>Bio : {profile.bio || 'No bio'}</p>
+          <p>Bio : {profile.bio || "No bio"}</p>
         </div>
 
         <div className="flex flex-col items-end gap-3">
@@ -95,7 +130,9 @@ export default function ProfileUser() {
             <button
               type="button"
               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium border-emerald-400/60 bg-emerald-400/10 text-emerald-200`}
-              onClick={() => void handleAction(`/api/friends/requests/${profile.id}`, 'POST')}
+              onClick={() =>
+                void handleAction(`/api/friends/requests/${profile.id}`, "POST")
+              }
             >
               add friend
             </button>
@@ -104,7 +141,9 @@ export default function ProfileUser() {
             <button
               type="button"
               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium border-red-400/60 bg-red-400/10 text-red-200`}
-              onClick={() => void handleAction(`/api/friends/${profile.id}/block`, 'POST')}
+              onClick={() =>
+                void handleAction(`/api/friends/${profile.id}/block`, "POST")
+              }
             >
               block
             </button>
@@ -113,7 +152,9 @@ export default function ProfileUser() {
             <button
               type="button"
               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium border-emerald-400/60 bg-emerald-400/10 text-emerald-200`}
-              onClick={() => void handleAction(`/api/friends/${profile.id}/block`, 'DELETE')}
+              onClick={() =>
+                void handleAction(`/api/friends/${profile.id}/block`, "DELETE")
+              }
             >
               unblock
             </button>
