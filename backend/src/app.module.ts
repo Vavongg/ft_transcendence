@@ -18,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { FriendsModule } from './friends/friends.module';
 import { UsersModule } from './users/users.module';
+import { MetricsModule } from './metrics/metrics.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { UsersModule } from './users/users.module';
     GameModule, 
     FriendsModule,
     UsersModule,
+    MetricsModule,
   ],
   controllers: [ImportController],
   providers: [
