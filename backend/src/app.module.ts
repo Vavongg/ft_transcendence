@@ -19,12 +19,21 @@ import { LobbyModule } from './lobby/lobby.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule, LobbyModule, GameModule, 
-    ThrottlerModule.forRoot({ throttlers:[
-      {
-    ttl: 60000, // fenêtre de temps de 60 secondes
-    limit: 10, // max 10 requêtes par minute par I]
-  } ]})],
+  imports: [
+    PrismaModule,
+    ChatModule,
+    AuthModule,
+    LobbyModule,
+    GameModule,
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000, // fenêtre de temps de 60 secondes
+          limit: 10, // max 10 requêtes par minute par I]
+        },
+      ],
+    }),
+  ],
   controllers: [ImportController],
   providers: [
     ImportAllDataService,

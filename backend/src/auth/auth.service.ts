@@ -120,6 +120,7 @@ export class AuthService {
 
       user = await this.prisma.user.create({
         data: {
+          googleId: googleUser.googleId,
           username: uniqueUsername,
           email: googleUser.email,
           avatar: googleUser.avatar,
@@ -155,7 +156,7 @@ export class AuthService {
     res: Response,
   ) {
     let user = await this.prisma.user.findUnique({
-      where: { FourtyTwoProfile: fortyTwoUser.fortyTwoId },
+      where: { fortyTwoId: fortyTwoUser.fortyTwoId },
       select: { id: true, username: true, email: true, avatar: true },
     });
     if (!user) {
@@ -174,6 +175,7 @@ export class AuthService {
 
       user = await this.prisma.user.create({
         data: {
+          fortyTwoId: fortyTwoUser.fortyTwoId,
           username: uniqueUsername,
           email: fortyTwoUser.email,
           avatar: fortyTwoUser.avatar,

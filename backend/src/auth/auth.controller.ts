@@ -65,6 +65,26 @@ export class AuthController {
     return res.redirect(`${frontendUrl}/login?googleAuth=success`);
   }
 
+  @Get('google/link')
+  @UseGuards(AuthGuard('google-link'))
+  googleLinkAuth(): void {
+    // Redirection vers Google pour l'authentification de lien de compte
+  }
+  
+  @Get('google/link/callback')
+  @UseGuards(AuthGuard('google-link'))
+  async googleLinkCallBack(
+    @Req() req: Request & { user: GoogleProfile },
+    @Res() res: Response,
+  ) {
+    await this.authService.loginWithGoogle(req.user, res);
+    const frontendUrl =
+      process.env.FRONTEND_URL || 'https://localhost:5173';
+    return res.redirect(
+      `${frontendUrl}/login?googleLinkAuth=success`,
+    );
+  }
+
   @Get('42')
   @UseGuards(AuthGuard('42'))
   fortyTwoAuth(): void {
