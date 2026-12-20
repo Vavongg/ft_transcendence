@@ -1,0 +1,52 @@
+groups:
+  - name: transcendence_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} indisponible"
+          description: "La cible {{ $labels.instance }} (job {{ $labels.job }}) ne répond plus depuis 30 secondes."
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL injoignable"
+          description: "postgres-exporter n'arrive plus à joindre PostgreSQL depuis 30 secondes."
+
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreurs HTTP 5xx élevé"
+          description: "Plus de 5% des requêtes backend renvoient une erreur 5xx sur les 5 dernières minutes (valeur : {{ $value | humanizePercentage }})."
+
+      - alert: HighHttpLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence HTTP p95 élevée"
+          description: "Le 95e percentile de réponse du backend dépasse 1 seconde depuis 2 minutes."
+
+      - alert: BackendHighMemory
+        expr: process_resident_memory_bytes{job="backend"} > 512 * 1024 * 1024
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Consommation mémoire backend élevée"
+          description: "Le backend utilise plus de 512 Mo de RAM (RSS) depuis 2 minutes."
