@@ -229,28 +229,31 @@ export class AuthService {
       );
     }
   }
+
   async linkGoogleAccount(userId: number, googleUser: GoogleProfile) {
     const existingUser = await this.prisma.user.findUnique({
       where: { googleId: googleUser.googleId },
       select: { id: true },
     });
     if (existingUser && existingUser.id !== userId) {
-      throw new UnauthorizedException('Google account already linked to another user');
+      throw new UnauthorizedException(
+        'Google account already linked to another user',
+      );
     }
 
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { googleId: googleUser.googleId},
+      data: { googleId: googleUser.googleId },
       select: {
         id: true,
         username: true,
         email: true,
         googleId: true,
-    },
-  });
-  
+      },
+    });
+
     return { user: user };
-}
+  }
 
   async me(userId: number) {
     const user = await this.prisma.user.findUnique({
