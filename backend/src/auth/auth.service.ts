@@ -2,7 +2,7 @@ import {
   compare,
   hash,
 } from 'bcrypt';
-import type { Response } from 'express';
+import { type Response } from 'express';
 
 import {
   ConflictException,
@@ -199,6 +199,58 @@ export class AuthService {
       },
     };
   }
+
+  async createGoogleLinkAccount(userId: number): Promise<string> {
+    return this.jwt.signAsync(
+      { sub: userId, purpose: 'link-google' },
+      { expiresIn: '5m' },
+    );
+  }
+
+  async verifyGoogleLink(state: string | undefined): Promise<{ sub: number }> {
+    if (!state) {
+      throw new UnauthorizedException('Missing Oauth link state');
+    }
+    try {
+      const payload = await this.jwt.verifyAsync<{
+        sub: number;
+        purpose?: string;
+      }>(state);
+      if (
+        payload.purpose !== 'link-google' ||
+        typeof payload.sub !== 'number'
+      ) {
+        throw new UnauthorizedException('Invalid Oauth link parameter');
+      }
+      return { sub: payload.sub };
+    } catch {
+      throw new UnauthorizedException(
+        'Invalid or expired Oauth link parameter',
+      );
+    }
+  }
+  async linkGoogleAccount(userId: number, googleUser: GoogleProfile) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { googleId: googleUser.googleId },
+      select: { id: true },
+    });
+    if (existingUser && existingUser.id !== userId) {
+      throw new UnauthorizedException('Google account already linked to another user');
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { googleId: googleUser.googleId},
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        googleId: true,
+    },
+  });
+  
+    return { user: user };
+}
 
   async me(userId: number) {
     const user = await this.prisma.user.findUnique({
