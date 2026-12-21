@@ -3,12 +3,18 @@ import { useAuth } from '../context/auth';
 import { useLobbySocket } from '../context/lobbySocket';
 
 export default function Room() {
-    const { socket, room, clearRoom } = useLobbySocket();
+    const { socket, room, roomLoaded, clearRoom } = useLobbySocket();
     const { user } = useAuth();
     const navigate = useNavigate();
 
+    if (!roomLoaded) {
+        return <p role="status">Chargement de la room…</p>;
+    }
     if(!room){
         return <Navigate to="/" replace/>;
+    }
+    if (room.roomStatus === 'playing') {
+        return <Navigate to="/arena" replace />;
     }
     const result = room.roomResult;
     const finished = room.roomStatus === 'finished';
@@ -20,7 +26,7 @@ export default function Room() {
         navigate('/');
     };
     return(
-        <div className= "flex flex-col gap-3 w-full rounded-2xl border border-white/10 bg-black/45 p-8 shadow-xl ">
+        <div className= "flex flex-col gap-3 w-full rounded-2xl border border-white/10 bg-black/60 p-8 shadow-xl ">
             <h1 className="text-center text-2xl font-bold">
                 {finished ? (result?.draw ? 'Draw' : won ? 'Win' : 'Lose') : 'In Game'}
             </h1>

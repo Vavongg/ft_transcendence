@@ -14,18 +14,24 @@ import { ImportController } from './app.controller';
 import { ImportAllDataService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
+import { FriendsModule } from './friends/friends.module';
 import { GameModule } from './game/game.module';
 import { LobbyModule } from './lobby/lobby.module';
+import { MetricsModule } from './metrics/metrics.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
-    PrismaModule,
-    ChatModule,
-    AuthModule,
-    LobbyModule,
-    GameModule,
-    ThrottlerModule.forRoot({
+    PrismaModule, 
+    ChatModule, 
+    AuthModule, 
+    LobbyModule, 
+    GameModule, 
+    FriendsModule,
+    UsersModule,
+    MetricsModule,
+     ThrottlerModule.forRoot({
       throttlers: [
         {
           ttl: 60000, // fenêtre de temps de 60 secondes
@@ -33,7 +39,8 @@ import { PrismaModule } from './prisma/prisma.module';
         },
       ],
     }),
-  ],
+],
+
   controllers: [ImportController],
   providers: [
     ImportAllDataService,

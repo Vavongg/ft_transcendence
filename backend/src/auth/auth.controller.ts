@@ -8,6 +8,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   Post,
   Req,
   Res,
@@ -20,6 +21,7 @@ import { FortyTwoProfile } from './42-auth';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { EditPasswordDto } from './dto/editPassword.dto';
 import { GoogleProfile } from './google-auth';
 import {
   JwtAuthGuard,
@@ -112,5 +114,12 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: Request & { user: JwtPayload }) {
     return this.authService.me(req.user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/editPassword')
+  @HttpCode(204)
+  async editPassword(@Req() req: Request & { user: JwtPayload }, @Body() dto: EditPasswordDto): Promise<void>  {
+      return this.authService.editPassword(req.user.sub, dto);
   }
 }

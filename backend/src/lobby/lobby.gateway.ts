@@ -49,16 +49,6 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         const previousId = this.activeLobbySockets.get(user.userId); //recupere ancien socket
         this.activeLobbySockets.set(user.userId, client.id); // update le nouveau socket 
         const room = this.lobbyService.getRoom(user.userId);
-        if (room?.roomStatus === 'playing') {
-            const finished = this.forfeit(user.userId);
-            this.lobbyService.leaveRoom(user.userId);
-            if (finished) {
-                this.notifyGameEnd(finished);
-            }
-        }
-        else{
-            this.lobbyService.leaveRoom(user.userId);
-        }
         this.lobbyService.cancelMatchmaking(user.userId);
         if (previousId && previousId !== client.id) {
             const previous = this.server.sockets.get(previousId);
@@ -70,6 +60,7 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         console.log(`Client connecté :${client.id} ${user.username}`);
         const lobbyState = this.lobbyService.addPlayer(user.userId, user.username);
         this.server.emit('lobby:state', lobbyState);
+        client.emit('lobby:room', room ?? null);
     }
 
     handleDisconnect(client: Socket) {
@@ -83,17 +74,6 @@ export class LobbyGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
         }
         this.lobbyService.cancelMatchmaking(user.userId);
         this.activeLobbySockets.delete(user.userId);
-        const room = this.lobbyService.getRoom(user.userId);
-        if (room?.roomStatus === 'playing') {
-            const finished = this.forfeit(user.userId);
-            this.lobbyService.leaveRoom(user.userId);
-            if (finished) {
-                this.notifyGameEnd(finished);
-            }
-        }
-        else {
-            this.lobbyService.leaveRoom(user.userId);
-        }
         const lobbyState = this.lobbyService.removePlayer(user.userId);
         this.server.emit('lobby:state', lobbyState);
         console.log(`Client déconnecté : ${username}`);

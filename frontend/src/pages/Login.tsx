@@ -4,7 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 
 export default function Login() {
-    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
@@ -14,19 +14,19 @@ export default function Login() {
     const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault(); //evite que ca refresh apres chaque evenement
       setError('')
-      if (!username.trim() || !password) {
-        setError("Input cannot be empty");
+      if (!email.trim() || !password) {
+        setError("Email and password are required.");
         return
       }
       setLoading(true)
       try{
-        await login(username, password);
+        await login(email, password);
         navigate('/', { replace: true });
       }
       catch (err) {
         let message = err instanceof Error ? err.message : 'Server not available'; // si catch autre chose que Error, envoie juste l'ô msg
         if(message === 'Invalid credentials'){
-          message = 'Username or password incorrect.';
+          message = 'Email or password incorrect.';
         }
         setError(message);
       }
@@ -42,15 +42,16 @@ export default function Login() {
   }
   return(
       <form onSubmit={handleLogin} className="flex h-full  items-center justify-center p-6">
-        <section className="flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/45 p-8 shadow-xl ">
+        <section className="flex flex-col gap-3 w-full max-w-md rounded-2xl border border-white/10 bg-black/60 p-8 shadow-xl ">
           <h1 className="mb-6 text-center text-2xl font-bold">Login</h1>
           <input
+            type="email"
             aria-label="Ton id"
             className="min-w-0 flex-1 rounded bg-white/15 p-2"
-            placeholder="Username"
-            autoComplete='username'
-            value={username}
-            onChange={e => setUsername(e.target.value)}
+            placeholder="Email"
+            autoComplete='email'
+            value={email}
+            onChange={e => setEmail(e.target.value)}
           />
           <input
             type="password"
@@ -65,6 +66,18 @@ export default function Login() {
           <button type="submit" disabled={loading} className="rounded px-3 py-2">
           →
           </button>
+          <a
+            href="/api/auth/google"
+            className="rounded border border-white/20 bg-white/10 px-3 py-2 text-center text-sm font-medium hover:bg-white/15"
+          >
+            Log in with Google
+          </a>
+          <a
+            href="/api/auth/42"
+            className="rounded border border-white/20 bg-white/10 px-3 py-2 text-center text-sm font-medium hover:bg-white/15"
+          >
+            Log in with 42
+          </a>
         </section>
       </form>
   );

@@ -28,7 +28,7 @@ export default function ChatPanel() {
   };
 
   return (
-    <aside className="flex h-full min-h-0 w-75 shrink-0 flex-col rounded border-l border-white/10 bg-black/40 p-4 text-sm">
+    <aside className="flex h-full min-h-0 w-75 shrink-0 flex-col rounded border-l border-white/10 bg-black/60 p-4 text-sm">
       <div role="tablist" aria-label="Chats" className="mb-3 flex gap-1">
         <button
           type="button"

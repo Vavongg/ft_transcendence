@@ -8,12 +8,14 @@ import {
   ConflictException,
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { EditPasswordDto } from './dto/editPassword.dto';
 import { GoogleProfile } from './google-auth';
 
 @Injectable()
@@ -68,9 +70,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, res: Response) {
-    const username = dto.username.trim();
+    const email = dto.email.trim();
     const user = await this.prisma.user.findUnique({
-      where: { username: username },
+      where: { email: email },
       select: {
         id: true,
         username: true,
@@ -269,6 +271,48 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
     return { user };
+  }
+
+  async editPassword(userId: number, dto: EditPasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where:{ id: userId },
+      select: { id: true, password:true},
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found'); 
+    }
+    if(!user.password){
+      throw new ForbiddenException('Password login is not enabled for this account');
+    }
+    const isPasswordValid = await compare(dto.currentPassword, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Password incorrect');
+    }
+    const isSamePassword = await compare(dto.newPassword, user.password);
+    if(isSamePassword){
+      throw new UnauthorizedException('Invalid new password');
+    }
+    const newPassword = await hash(dto.newPassword, 12);
+    try {
+      const user = await this.prisma.user.update({
+        where: { id: userId},
+        data: { password: newPassword},
+        select: {id: true, username: true},
+      });
+    } 
+    catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('');
+      }
+      throw error;
+    }
+    // valider le password, return juste msg! 
+    
   }
 
   logout(res: Response) {

@@ -13,7 +13,7 @@ export type User = {
 export type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<void>; //appelera POST /api/auth/login
+  login: (email: string, password: string) => Promise<void>; //appelera POST /api/auth/login
   logout: () => Promise<void>; //appelera POST /api/zuth/logout + remttre user a NULL
 };
 
