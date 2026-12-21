@@ -15,6 +15,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { Throttle } from '@nestjs/throttler';
 
 import { FortyTwoProfile } from './42-auth';
 import { AuthService } from './auth.service';
@@ -31,11 +32,13 @@ import {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Throttle({ default: { ttl: 60000, limit: 10 } }) // Limite à 10 requêtes par minute pour la route de register
   @Post('register')
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  @Throttle({ default: { ttl: 60000, limit: 10 } }) // Limite à 10 requêtes par minute pour la route de login
   @Post('login')
   @HttpCode(200) // pour ok car envoie 201 par defaut pour les post (2O1: created)
   async login(
@@ -64,6 +67,26 @@ export class AuthController {
     return res.redirect(`${frontendUrl}/login?googleAuth=success`);
   }
 
+  @Get('google/link')
+  @UseGuards(AuthGuard('google-link'))
+  googleLinkAuth(): void {
+    // Redirection vers Google pour l'authentification de lien de compte
+  }
+  
+  @Get('google/link/callback')
+  @UseGuards(AuthGuard('google-link'))
+  async googleLinkCallBack(
+    @Req() req: Request & { user: GoogleProfile },
+    @Res() res: Response,
+  ) {
+    await this.authService.loginWithGoogle(req.user, res);
+    const frontendUrl =
+      process.env.FRONTEND_URL || 'https://localhost:5173';
+    return res.redirect(
+      `${frontendUrl}/login?googleLinkAuth=success`,
+    );
+  }
+
   @Get('42')
   @UseGuards(AuthGuard('42'))
   fortyTwoAuth(): void {
@@ -84,7 +107,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   logout(@Res({ passthrough: true }) res: Response): void {
-    res.clearCookie('access_token', { path: '/' });
+    this.authService.logout(res);
   }
 
   @UseGuards(JwtAuthGuard)

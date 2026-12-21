@@ -1,25 +1,27 @@
 model User {
-    id        Int      @id @default(autoincrement())
-    email     String   @unique
-    username  String   @unique
-    bio       String?
-    password  String?
-    avatar    String?  @default("red.png")
-    isOnline  Boolean  @default(false)
-    elo       Int      @default(1000)
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  username   String   @unique
+  googleId   String?  @unique
+  fortyTwoId String?  @unique
+  bio        String?
+  password   String?
+  avatar     String?  @default("red.png")
+  isOnline   Boolean  @default(false)
+  elo        Int      @default(1000)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-    sentFriendRequests     FriendRequest[] @relation("sentFriendRequests")
-    receivedFriendRequests FriendRequest[] @relation("receivedFriendRequests")
-    blockedUsers            BlockedUserStatus[]   @relation("blockerUsers")
-    blockedByUsers           BlockedUserStatus[]   @relation("blockedByUsers")
+  sentFriendRequests     FriendRequest[]     @relation("sentFriendRequests")
+  receivedFriendRequests FriendRequest[]     @relation("receivedFriendRequests")
+  blockedUsers           BlockedUserStatus[] @relation("blockerUsers")
+  blockedByUsers         BlockedUserStatus[] @relation("blockedByUsers")
 
-    gamesAsWinner Game[] @relation("Winner")
-    gamesAsLoser Game[] @relation("Loser")
+  gamesAsWinner Game[] @relation("Winner")
+  gamesAsLoser  Game[] @relation("Loser")
 
-    channels Channel[] @relation("ChannelMembers")
-    messages Message[] @relation("MessageSender")
+  channels Channel[] @relation("ChannelMembers")
+  messages Message[] @relation("MessageSender")
 }
 
 model FriendRequest {

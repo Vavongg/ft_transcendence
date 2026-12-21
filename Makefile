@@ -1,28 +1,29 @@
 NAME = transcendence
+DC = docker compose --env-file backend/.env -f docker-compose.yml
 
 all: build up
 
 build:
-	docker compose build
+	${DC} build
 
 up:
-	docker compose up -d
+	${DC} up -d
 
 down:
-	docker compose down
+	${DC} down
 
 clean:
-	docker compose down -v
+	${DC} down -v
 
 fclean: clean
-	docker compose down -v --rmi all --remove-orphans
+	${DC} down -v --rmi all --remove-orphans
 
 re: fclean all
 
 status:
-	docker compose ps
+	${DC} ps
 
 logs:
-	docker compose logs -f
+	${DC} logs -f
 
 .PHONY: all build up down clean fclean re status logs

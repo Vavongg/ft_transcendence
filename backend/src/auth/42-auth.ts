@@ -1,7 +1,10 @@
 import { Strategy as PassportCoreStrategy } from 'passport';
 import Strategy from 'passport-42';
 
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 
 export type FortyTwoProfile = {
@@ -49,7 +52,7 @@ export class FortyTwoStrategy extends FortyTwoBaseStrategy {
     const rawEmail = profile.email ?? profile._json?.email;
     const email = rawEmail?.trim().toLowerCase();
     if (!email) {
-      throw new Error('Email not found in 42 profile');
+      throw new UnauthorizedException('Email not found in 42 profile');
     }
 
     const login =

@@ -38,6 +38,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/certs:/app/certs
     networks:
       - transcendence_net
 

@@ -5,7 +5,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { FortyTwoStrategy } from './42-auth';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { GoogleStrategy } from './google-auth';
+import {
+  GoogleLinkStrategy,
+  GoogleStrategy,
+} from './google-auth';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 const jwtSecret = process.env.JWT_SECRET; //process: environnement du systeme
@@ -23,6 +26,6 @@ if (!jwtSecret) {
     })
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, GoogleStrategy, FortyTwoStrategy],
+  providers: [AuthService, JwtAuthGuard, GoogleStrategy, GoogleLinkStrategy, FortyTwoStrategy],
 })
 export class AuthModule {}
