@@ -10,6 +10,7 @@ import {
   HttpCode,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -19,9 +20,9 @@ import { Throttle } from '@nestjs/throttler';
 
 import { FortyTwoProfile } from './42-auth';
 import { AuthService } from './auth.service';
+import { EditPasswordDto } from './dto/editPassword.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { EditPasswordDto } from './dto/editPassword.dto';
 import { GoogleProfile } from './google-auth';
 import {
   JwtAuthGuard,
@@ -67,24 +68,36 @@ export class AuthController {
     return res.redirect(`${frontendUrl}/login?googleAuth=success`);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get('google/link')
-  @UseGuards(AuthGuard('google-link'))
-  googleLinkAuth(): void {
-    // Redirection vers Google pour l'authentification de lien de compte
+  async googleLinkAuthRedirect(
+    @Req() req: Request & { user: JwtPayload },
+    @Res() res: Response,
+  ): Promise<void> {
+    const state = await this.authService.createGoogleLinkAccount(req.user.sub);
+    const passport = (await import('passport')).default;
+
+    passport.authenticate('google-link', {
+      state,
+      session: false,
+    })(req, res, () => undefined);
   }
-  
+
   @Get('google/link/callback')
   @UseGuards(AuthGuard('google-link'))
   async googleLinkCallBack(
     @Req() req: Request & { user: GoogleProfile },
+    @Query('state') state: string | undefined,
     @Res() res: Response,
   ) {
-    await this.authService.loginWithGoogle(req.user, res);
-    const frontendUrl =
-      process.env.FRONTEND_URL || 'https://localhost:5173';
-    return res.redirect(
-      `${frontendUrl}/login?googleLinkAuth=success`,
-    );
+    const frontendUrl = process.env.FRONTEND_URL || 'https://localhost:5173';
+    try {
+      const { sub } = await this.authService.verifyGoogleLink(state);
+      await this.authService.linkGoogleAccount(sub, req.user);
+      return res.redirect(`${frontendUrl}/login?googleLinkAuth=success`);
+    } catch {
+      return res.redirect(`${frontendUrl}/login?googleLinkAuth=error`);
+    }
   }
 
   @Get('42')
@@ -119,7 +132,10 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Patch('me/editPassword')
   @HttpCode(204)
-  async editPassword(@Req() req: Request & { user: JwtPayload }, @Body() dto: EditPasswordDto): Promise<void>  {
-      return this.authService.editPassword(req.user.sub, dto);
+  async editPassword(
+    @Req() req: Request & { user: JwtPayload },
+    @Body() dto: EditPasswordDto,
+  ): Promise<void> {
+    return this.authService.editPassword(req.user.sub, dto);
   }
 }
