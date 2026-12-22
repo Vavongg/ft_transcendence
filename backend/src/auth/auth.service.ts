@@ -6,16 +6,16 @@ import { type Response } from 'express';
 
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { EditPasswordDto } from './dto/editPassword.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { EditPasswordDto } from './dto/editPassword.dto';
 import { GoogleProfile } from './google-auth';
 
 @Injectable()
@@ -70,7 +70,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, res: Response) {
-    const email = dto.email.trim();
+    const email = dto.email.trim().toLocaleLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { email: email },
       select: {
@@ -238,7 +238,7 @@ export class AuthService {
       select: { id: true },
     });
     if (existingUser && existingUser.id !== userId) {
-      throw new UnauthorizedException(
+      throw new ConflictException(
         'Google account already linked to another user',
       );
     }
