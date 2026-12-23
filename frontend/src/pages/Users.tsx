@@ -14,7 +14,6 @@ type PlayerStatus = "idle" | "matchmaking" | "in_game";
 type DisplayStatus = PlayerStatus | "offline";
 
 type LobbyPlayer = { userId: number; username: string; status: PlayerStatus };
-type LobbyState = { players: LobbyPlayer[] };
 
 async function fetchUsersList(): Promise<UserInfo[] | null> {
   const response = await fetch("/api/users", {
@@ -76,7 +75,8 @@ export default function UsersList() {
       return;
     }
 
-    const onState = (state: LobbyState) => setLobbyPlayers(state.players);
+    const onState = (state: { players: LobbyPlayer[] }) =>
+      setLobbyPlayers(state.players);
     const onConnect = () => socket.emit("lobby:get");
 
     socket.on("lobby:state", onState);
@@ -156,7 +156,7 @@ export default function UsersList() {
       </div>
       {error && <p className="text-sm text-red-400">{error}</p>}
 
-      <ul className="w-full overflow-hidden rounded-xl border border-white/10">
+      <ul className="w-full overflow-x-scroll rounded-xl border border-white/10">
         {filteredPlayers.map((player) => {
           const lobbyPlayer = lobbyPlayers.find(
             (lobbyPlayer) => lobbyPlayer.userId === player.id,
@@ -212,14 +212,6 @@ export default function UsersList() {
                 ) : (
                   <RelationBadge relationship={player.relationship} />
                 )}
-              </span>
-              <span aria-hidden="true" className="text-white/30">
-                {" "}
-                |{" "}
-              </span>
-              <span className="ml-auto text-sm text-white/60">
-                {" "}
-                <button type="button"> send DM </button>
               </span>
             </li>
           );
