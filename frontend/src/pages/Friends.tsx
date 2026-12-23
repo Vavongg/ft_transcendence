@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useLobbySocket } from "../context/lobbySocket";
 
 type FriendUser = {
   id: number;
   username: string;
   avatar: string | null;
 };
+
+type PlayerStatus = "idle" | "matchmaking" | "in_game";
+type DisplayStatus = PlayerStatus | "offline";
+type LobbyPlayer = { userId: number; username: string; status: PlayerStatus };
 
 type FriendsOverview = {
   friends: FriendUser[];
@@ -29,6 +34,15 @@ export default function Friends() {
   const [data, setData] = useState<FriendsOverview | null>(null);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<FriendsTab>("friends");
+  const [lobbyPlayers, setLobbyPlayers] = useState<LobbyPlayer[]>([]);
+  const { socket } = useLobbySocket();
+
+  const statusClass: Record<DisplayStatus, string> = {
+    idle: "border-emerald-400/60 bg-emerald-400/10 text-emerald-200",
+    matchmaking: "border-amber-400/60 bg-amber-400/10 text-amber-200",
+    in_game: "border-red-400/60 bg-red-400/10 text-red-200",
+    offline: "border-white/20 bg-white/10 text-white/60",
+  };
 
   const load = useCallback(async () => {
     try {
@@ -68,6 +82,25 @@ export default function Friends() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!socket) {
+      return;
+    }
+
+    const onState = (state: { players: LobbyPlayer[] }) =>
+      setLobbyPlayers(state.players);
+    const onConnect = () => socket.emit("lobby:get");
+
+    socket.on("lobby:state", onState);
+    socket.on("connect", onConnect);
+    socket.emit("lobby:get");
+
+    return () => {
+      socket.off("lobby:state", onState);
+      socket.off("connect", onConnect);
+    };
+  }, [socket]);
 
   async function handleAction(
     url: string,
@@ -201,41 +234,62 @@ export default function Friends() {
             <p className="text-sm text-white/60">No friend yet.</p>
           ) : (
             <ul className="w-full overflow-hidden rounded-xl border border-white/10">
-              {data.friends.map((user) => (
-                <li
-                  key={user.id}
-                  className="flex items-center gap-3 px-4 py-3 odd:bg-white/5 even:bg-white/10 hover:bg-white/15"
-                >
-                  <strong className="min-w-32 truncate">{user.username}</strong>
-                  <span aria-hidden="true" className="text-white/30">
-                    {" "}
-                    |{" "}
-                  </span>
-                  <span className="ml-auto text-sm text-white/60">
-                    <Link
-                      to={`/users/${user.id}`}
-                      className="ml-auto text-sm text-white/60 hover:text-white"
+              {data.friends.map((user) => {
+                const status: DisplayStatus =
+                  lobbyPlayers.find((player) => player.userId === user.id)
+                    ?.status ?? "offline";
+
+                return (
+                  <li
+                    key={user.id}
+                    className="flex overflow-x-scroll items-center gap-3 px-4 py-3 odd:bg-white/5 even:bg-white/10 hover:bg-white/15"
+                  >
+                    <strong className="min-w-32 truncate">
+                      {user.username}
+                    </strong>
+
+                    <span aria-hidden="true" className="text-white/30">
+                      |
+                    </span>
+
+                    <span className="ml-auto text-sm text-white">Status:</span>
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusClass[status]}`}
                     >
-                      see profile
-                    </Link>
-                  </span>
-                  <span aria-hidden="true" className="text-white/30">
-                    {" "}
-                    |{" "}
-                  </span>
-                  <span className="ml-auto text-sm text-white/60">
-                    <button
-                      type="button"
-                      className="border-red-400/60 bg-red-400/10 text-red-200 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium"
-                      onClick={() =>
-                        void handleAction(`/api/friends/${user.id}`, "DELETE")
-                      }
-                    >
-                      remove
-                    </button>
-                  </span>
-                </li>
-              ))}
+                      {status}
+                    </span>
+
+                    <span aria-hidden="true" className="text-white/30">
+                      |
+                    </span>
+
+                    <span className="ml-auto text-sm text-white/60">
+                      <Link
+                        to={`/users/${user.id}`}
+                        className="ml-auto text-sm text-white/60 hover:text-white"
+                      >
+                        see profile
+                      </Link>
+                    </span>
+
+                    <span aria-hidden="true" className="text-white/30">
+                      |
+                    </span>
+
+                    <span className="ml-auto text-sm text-white/60">
+                      <button
+                        type="button"
+                        className="border-red-400/60 bg-red-400/10 text-red-200 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium"
+                        onClick={() =>
+                          void handleAction(`/api/friends/${user.id}`, "DELETE")
+                        }
+                      >
+                        remove
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
