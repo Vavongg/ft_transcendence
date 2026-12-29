@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { HttpThrottlerGuard } from './common/guards/http-throttler.guard';
 
 import { AbilityImportService } from './api/api-abilities';
 import {
@@ -16,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
 import { FriendsModule } from './friends/friends.module';
 import { GameModule } from './game/game.module';
+import { HealthModule } from './health/health.module';
 import { LobbyModule } from './lobby/lobby.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -23,24 +26,24 @@ import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
-    PrismaModule, 
-    ChatModule, 
-    AuthModule, 
-    LobbyModule, 
-    GameModule, 
+    PrismaModule,
+    ChatModule,
+    AuthModule,
+    LobbyModule,
+    GameModule,
     FriendsModule,
     UsersModule,
     MetricsModule,
-     ThrottlerModule.forRoot({
+    HealthModule,
+    ThrottlerModule.forRoot({
       throttlers: [
         {
           ttl: 60000, // fenêtre de temps de 60 secondes
-          limit: 10, // max 10 requêtes par minute par I]
+          limit: 10, // max 10 requêtes par minute par IP
         },
       ],
     }),
-],
-
+  ],
   controllers: [ImportController],
   providers: [
     ImportAllDataService,
@@ -51,7 +54,7 @@ import { UsersModule } from './users/users.module';
     AbilityImportService,
     NatureImportService,
     TypeImportService,
-    { provide: 'APP_GUARD', useClass: ThrottlerModule },
+    { provide: APP_GUARD, useClass: HttpThrottlerGuard },
   ],
 })
 export class AppModule {}
