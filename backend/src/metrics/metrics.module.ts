@@ -14,7 +14,7 @@ export class MetricsModule implements NestModule {
     consumer
       .apply((req: any, res: any, next: () => void) => {
         const path = (req.originalUrl || req.url || '').split('?')[0];
-        if (path === '/metrics') {
+        if (path === '/metrics' || path === '/api/health') {
           return next();
         }
         const end = this.metricsService.httpRequestDuration.startTimer();

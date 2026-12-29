@@ -6,6 +6,7 @@ RUN apk update && apk upgrade --no-cache && \
 
 COPY conf.d/default.conf /etc/nginx/conf.d/default.conf
 COPY tools/ssl.sh /usr/local/bin/ssl.sh
+COPY status/index.html /usr/share/nginx/html/status/index.html
 
 RUN chmod +x /usr/local/bin/ssl.sh
 

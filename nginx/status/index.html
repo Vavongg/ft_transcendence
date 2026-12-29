@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Statut — ft_transcendence</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --down: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      main {
+        width: 100%;
+        max-width: 680px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 600;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      .banner {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--warn);
+        flex-shrink: 0;
+      }
+      .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.45); }
+      .dot.down { background: var(--down); box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); }
+      .dot.warn { background: var(--warn); }
+      .banner-title {
+        font-weight: 600;
+        font-size: 1.05rem;
+      }
+      .list {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        overflow: hidden;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .service-name {
+        font-weight: 500;
+      }
+      .service-desc {
+        color: var(--muted);
+        font-size: 0.8rem;
+        margin-top: 2px;
+      }
+      .badge {
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        text-transform: uppercase;
+      }
+      .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
+      .badge.down { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
+      .badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
+      footer {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      button {
+        background: #334155;
+        color: var(--text);
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #475569;
+      }
+      a {
+        color: #93c5fd;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>ft_transcendence — Statut</h1>
+        <span class="subtitle" id="meta">Vérification en cours…</span>
+      </header>
+
+      <section class="banner">
+        <span class="dot warn" id="global-dot"></span>
+        <div>
+          <div class="banner-title" id="global-title">Vérification des services…</div>
+          <div class="service-desc" id="global-detail">Actualisation automatique toutes les 10 s</div>
+        </div>
+      </section>
+
+      <section class="list">
+        <div class="row">
+          <div>
+            <div class="service-name">Reverse Proxy (Nginx HTTPS)</div>
+            <div class="service-desc">Terminaison TLS et routage</div>
+          </div>
+          <span class="badge ok" id="nginx-badge">UP</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="service-name">API Backend (NestJS)</div>
+            <div class="service-desc">Endpoint /api/health</div>
+          </div>
+          <span class="badge warn" id="api-badge">CHECK</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="service-name">Base de données (PostgreSQL)</div>
+            <div class="service-desc">Requête SQL via Prisma</div>
+          </div>
+          <span class="badge warn" id="db-badge">CHECK</span>
+        </div>
+      </section>
+
+      <footer>
+        <span id="last-check">Dernière vérification : —</span>
+        <div class="actions">
+          <button type="button" id="refresh-btn">Rafraîchir</button>
+          <a href="/">Application</a>
+          <a href="/grafana/">Grafana</a>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      const globalDot = document.getElementById("global-dot");
+      const globalTitle = document.getElementById("global-title");
+      const globalDetail = document.getElementById("global-detail");
+      const apiBadge = document.getElementById("api-badge");
+      const dbBadge = document.getElementById("db-badge");
+      const meta = document.getElementById("meta");
+      const lastCheck = document.getElementById("last-check");
+      const refreshBtn = document.getElementById("refresh-btn");
+
+      function setBadge(el, state, label) {
+        el.className = "badge " + state;
+        el.textContent = label;
+      }
+
+      async function checkHealth() {
+        const start = performance.now();
+        try {
+          const res = await fetch("/api/health", { cache: "no-store" });
+          const latency = Math.round(performance.now() - start);
+          let payload = null;
+          try {
+            payload = await res.json();
+          } catch (_) {
+            payload = null;
+          }
+
+          meta.textContent = "HTTP " + res.status + " · " + latency + " ms";
+
+          if (res.ok && payload && payload.status === "ok") {
+            globalDot.className = "dot ok";
+            globalTitle.textContent = "Tous les services sont opérationnels";
+            globalDetail.textContent = "Actualisation automatique toutes les 10 s";
+            setBadge(apiBadge, "ok", "UP");
+            setBadge(dbBadge, "ok", "UP");
+          } else if (payload && payload.checks && payload.checks.api === "up") {
+            globalDot.className = "dot down";
+            globalTitle.textContent = "Service dégradé : base de données inaccessible";
+            globalDetail.textContent = "L'API répond mais PostgreSQL est hors ligne";
+            setBadge(apiBadge, "ok", "UP");
+            setBadge(
+              dbBadge,
+              payload.checks.database === "up" ? "ok" : "down",
+              payload.checks.database === "up" ? "UP" : "DOWN"
+            );
+          } else {
+            globalDot.className = "dot down";
+            globalTitle.textContent = "Backend indisponible";
+            globalDetail.textContent = "L'API ne répond pas derrière le reverse proxy";
+            setBadge(apiBadge, "down", "DOWN");
+            setBadge(dbBadge, "warn", "UNKNOWN");
+          }
+        } catch (_) {
+          globalDot.className = "dot down";
+          globalTitle.textContent = "Impossible de joindre l'API";
+          globalDetail.textContent = "Erreur réseau ou passerelle";
+          meta.textContent = "Hors ligne";
+          setBadge(apiBadge, "down", "DOWN");
+          setBadge(dbBadge, "warn", "UNKNOWN");
+        } finally {
+          lastCheck.textContent =
+            "Dernière vérification : " + new Date().toLocaleTimeString("fr-FR");
+        }
+      }
+
+      refreshBtn.addEventListener("click", checkHealth);
+      checkHealth();
+      setInterval(checkHealth, 10000);
+    </script>
+  </body>
+</html>
