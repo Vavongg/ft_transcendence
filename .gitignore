@@ -5,3 +5,6 @@
 **/gitattributes
 **/.vscode/*
 .DS_Store
+
+# Database backups
+backups/
