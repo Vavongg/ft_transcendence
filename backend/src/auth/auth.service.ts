@@ -2,6 +2,7 @@ import {
   compare,
   hash,
 } from 'bcrypt';
+import * as crypto from 'crypto';
 import { type Response } from 'express';
 
 import {
@@ -13,6 +14,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthMailService } from './auth-mail';
 import { EditPasswordDto } from './dto/editPassword.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -23,6 +25,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly authMail: AuthMailService,
   ) {}
   async register(dto: RegisterDto) {
     const username = dto.username.trim();
@@ -79,6 +82,7 @@ export class AuthService {
         password: true,
         email: true,
         avatar: true,
+        twoFactorEnabled: true,
       },
     });
     if (!user || !user.password) {
@@ -104,7 +108,13 @@ export class AuthService {
   async loginWithGoogle(googleUser: GoogleProfile, res: Response) {
     let user = await this.prisma.user.findUnique({
       where: { googleId: googleUser.googleId },
-      select: { id: true, username: true, email: true, avatar: true },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        avatar: true,
+        twoFactorEnabled: true,
+      },
     });
     if (!user) {
       const baseUsername = googleUser.username.slice(0, 28); // Limite à 28 caractères pour permettre l'ajout d'un suffixe
@@ -132,8 +142,13 @@ export class AuthService {
           username: true,
           email: true,
           avatar: true,
+          twoFactorEnabled: true,
         },
       });
+    }
+
+    if (user.twoFactorEnabled) {
+      return this.startGoogleTwoFactorChallenge(user, res);
     }
 
     await this.issueAccessTokenCookie(user, res);
@@ -275,32 +290,33 @@ export class AuthService {
 
   async editPassword(userId: number, dto: EditPasswordDto) {
     const user = await this.prisma.user.findUnique({
-      where:{ id: userId },
-      select: { id: true, password:true},
+      where: { id: userId },
+      select: { id: true, password: true },
     });
     if (!user) {
-      throw new UnauthorizedException('User not found'); 
+      throw new UnauthorizedException('User not found');
     }
-    if(!user.password){
-      throw new ForbiddenException('Password login is not enabled for this account');
+    if (!user.password) {
+      throw new ForbiddenException(
+        'Password login is not enabled for this account',
+      );
     }
     const isPasswordValid = await compare(dto.currentPassword, user.password);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Password incorrect');
     }
     const isSamePassword = await compare(dto.newPassword, user.password);
-    if(isSamePassword){
+    if (isSamePassword) {
       throw new UnauthorizedException('Invalid new password');
     }
     const newPassword = await hash(dto.newPassword, 12);
     try {
       const user = await this.prisma.user.update({
-        where: { id: userId},
-        data: { password: newPassword},
-        select: {id: true, username: true},
+        where: { id: userId },
+        data: { password: newPassword },
+        select: { id: true, username: true },
       });
-    } 
-    catch (error) {
+    } catch (error) {
       if (
         typeof error === 'object' &&
         error !== null &&
@@ -311,8 +327,7 @@ export class AuthService {
       }
       throw error;
     }
-    // valider le password, return juste msg! 
-    
+    // valider le password, return juste msg!
   }
 
   logout(res: Response) {
@@ -322,6 +337,125 @@ export class AuthService {
       secure: process.env.NODE_ENV === 'production',
       path: '/',
     });
+  }
+
+  private async startGoogleTwoFactorChallenge(
+    user: { id: number; email: string },
+    res: Response,
+  ) {
+    const code = String(crypto.randomInt(100000, 1000000));
+    const otpHash = crypto.createHash('sha256').update(code).digest('hex');
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // pour 5 min
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        twoFactorOtpHash: otpHash,
+        twoFactorOptExpires: expiresAt,
+        twoFactorOtpAttempts: 0,
+      },
+    });
+
+    await this.authMail.sendMail(user.email, code);
+
+    const challengeToken = await this.jwt.signAsync(
+      { sub: user.id, purpose: '2fa-google' },
+      { expiresIn: '5m' },
+    );
+
+    res.cookie('two_factor_token', challengeToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/api/auth/2fa',
+      maxAge: 5 * 60 * 60 * 1000,
+    });
+
+    return { requiresTwoFactor: true as const };
+  }
+
+  async verifyGoogleTwoFactor(
+    challengeToken: string | undefined,
+    code: string,
+    res: Response,
+  ) {
+    if (!challengeToken) {
+      throw new UnauthorizedException('Missing 2FA challenge');
+    }
+
+    let payload = await this.jwt.verifyAsync<{
+      sub: number;
+      purpose?: string;
+    }>(challengeToken);
+
+    if (payload.purpose !== '2fa-google' || typeof payload.sub !== 'number') {
+      throw new UnauthorizedException('Invalid 2FA challenge');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        twoFactorEnabled: true,
+        twoFactorOtpHash: true,
+        twoFactorOptExpires: true,
+        twoFactorOptAttempts: true,
+      },
+    });
+
+    if (
+      !user ||
+      !user.twoFactorEnabled ||
+      !user.twoFactorOtpHash ||
+      !user.twoFactorOptExpires
+    ) {
+      throw new UnauthorizedException('2FA is not pending');
+    }
+
+    if (user.twoFactorOptAttempts >= 5)
+      throw new UnauthorizedException('Too many 2FA attempts');
+
+    const expiresAt = user.twoFactorOptExpires
+      ? new Date(user.twoFactorOptExpires)
+      : null;
+    if (!expiresAt || expiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException('2FA code expired');
+    }
+
+    const incomingHash = crypto
+      .createHash('sha256')
+      .update(code.trim())
+      .digest('hex');
+
+    if (incomingHash !== user.twoFactorOtpHash) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { twoFactoryOptAttempts: { increment: 1 } },
+      });
+      throw new UnauthorizedException('Invalid 2FA code');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        twoFactoryOtpHash: null,
+        twoFactorOtpExpires: null,
+        twoFactorOtpAttemps: 0,
+      },
+    });
+
+    res.clearCookie('two_factor_token', { path: '/api/auth/2fa' });
+    await this.issueAccessTokenCookie(user, res);
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+      },
+    };
   }
 
   private async issueAccessTokenCookie(
