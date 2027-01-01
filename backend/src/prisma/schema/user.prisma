@@ -23,11 +23,11 @@ model User {
   channels Channel[] @relation("ChannelMembers")
   messages Message[] @relation("MessageSender")
 
-  twoFactorEnabled    Boolean   @default(false)
-  twoFactorSecret     String? //secret TOTP si activé
-  twoFactorSecretOtp  String? //secret SHA-256 si activé
-  twoFactorOtpExpires DateTime? //expiration du secret SHA-256 si activé
-  twoFactorOtpAttemps Int       @default(0)
+  twoFactorEnabled     Boolean   @default(false)
+  twoFactorSecret      String?
+  twoFactorOtpHash  String? //secret SHA-256 si activé
+  twoFactorOtpExpires  DateTime? //expiration du secret SHA-256 si activé
+  twoFactorOtpAttempts Int       @default(0)
 }
 
 model FriendRequest {

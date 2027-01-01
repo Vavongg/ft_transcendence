@@ -431,7 +431,7 @@ export class AuthService {
 
     if (incomingHash !== user.twoFactorOtpHash) {
       await this.prisma.user.update({
-        where: { id: user.id },
+    where: { id: user.id },
         data: { twoFactoryOptAttempts: { increment: 1 } },
       });
       throw new UnauthorizedException('Invalid 2FA code');
@@ -440,7 +440,7 @@ export class AuthService {
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
-        twoFactoryOtpHash: null,
+        twoFactorOtpHash: null,
         twoFactorOtpExpires: null,
         twoFactorOtpAttemps: 0,
       },
