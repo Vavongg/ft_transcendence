@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 
 import { PrismaModule } from '../prisma/prisma.module';
 import { FortyTwoStrategy } from './42-auth';
+import { AuthMailService } from './auth-mail';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import {
@@ -26,6 +27,6 @@ if (!jwtSecret) {
     })
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, GoogleStrategy, GoogleLinkStrategy, FortyTwoStrategy],
+  providers: [AuthService, JwtAuthGuard, GoogleStrategy, GoogleLinkStrategy, FortyTwoStrategy, AuthMailService],
 })
 export class AuthModule {}

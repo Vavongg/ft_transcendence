@@ -23,6 +23,7 @@ import { AuthService } from './auth.service';
 import { EditPasswordDto } from './dto/editPassword.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { TwoFactorDto } from './dto/twoFactor.dto';
 import { GoogleProfile } from './google-auth';
 import {
   JwtAuthGuard,
@@ -63,11 +64,28 @@ export class AuthController {
     @Req() req: Request & { user: GoogleProfile },
     @Res() res: Response,
   ) {
-    await this.authService.loginWithGoogle(req.user, res);
+    const result = await this.authService.loginWithGoogle(req.user, res);
     const frontendUrl = process.env.FRONTEND_URL || 'https://localhost:5173';
-    return res.redirect(`${frontendUrl}/login?googleAuth=success`);
+    const status = 'requiresTwoFactor' in result ? '2fa' : 'success';
+    return res.redirect(`${frontendUrl}/login?googleAuth=${status}`);
   }
 
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Post('2fa/verify')
+  @HttpCode(200)
+  async verifyTwoFactor(
+    @Req() req: Request,
+    @Body() dto: TwoFactorDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.verifyGoogleTwoFactor(
+      req.cookies?.two_factor_token,
+      dto.code,
+      res,
+    );
+  }
+
+  // Lier le compte à un compte Google
   @UseGuards(JwtAuthGuard)
   @Get('google/link')
   async googleLinkAuthRedirect(
