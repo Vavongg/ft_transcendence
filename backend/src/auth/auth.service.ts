@@ -383,11 +383,12 @@ export class AuthService {
       throw new UnauthorizedException('Missing 2FA challenge');
     }
 
-    let payload = await this.jwt.verifyAsync<{
-      sub: number;
-      purpose?: string;
-    }>(challengeToken);
-
+    let payload : {sub: number; purpose?: string};
+    try {
+      payload =  await this.jwt.verifyAsync<{ sub: number; purpose?: string }>(challengeToken);
+    } catch {
+      throw new UnauthorizedException('Invalid 2FA challenge');
+    }
     if (payload.purpose !== '2fa-google' || typeof payload.sub !== 'number') {
       throw new UnauthorizedException('Invalid 2FA challenge');
     }
@@ -399,7 +400,7 @@ export class AuthService {
         username: true,
         email: true,
         twoFactorEnabled: true,
-        twoFactorOtpHash: true,
+        twoFactorOptHash: true,
         twoFactorOptExpires: true,
         twoFactorOptAttempts: true,
       },
@@ -408,7 +409,7 @@ export class AuthService {
     if (
       !user ||
       !user.twoFactorEnabled ||
-      !user.twoFactorOtpHash ||
+      !user.twoFactorOptHash ||
       !user.twoFactorOptExpires
     ) {
       throw new UnauthorizedException('2FA is not pending');
@@ -416,7 +417,6 @@ export class AuthService {
 
     if (user.twoFactorOptAttempts >= 5)
       throw new UnauthorizedException('Too many 2FA attempts');
-
     const expiresAt = user.twoFactorOptExpires
       ? new Date(user.twoFactorOptExpires)
       : null;
@@ -429,9 +429,9 @@ export class AuthService {
       .update(code.trim())
       .digest('hex');
 
-    if (incomingHash !== user.twoFactorOtpHash) {
+    if (incomingHash !== user.twoFactorOptHash) {
       await this.prisma.user.update({
-    where: { id: user.id },
+        where: { id: user.id },
         data: { twoFactoryOptAttempts: { increment: 1 } },
       });
       throw new UnauthorizedException('Invalid 2FA code');
@@ -442,7 +442,7 @@ export class AuthService {
       data: {
         twoFactorOtpHash: null,
         twoFactorOtpExpires: null,
-        twoFactorOtpAttemps: 0,
+        twoFactorOtpAttempts: 0,
       },
     });
 
