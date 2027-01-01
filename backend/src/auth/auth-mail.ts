@@ -1,6 +1,9 @@
 import * as nodemailer from 'nodemailer';
 
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 
 @Injectable()
 export class AuthMailService {
@@ -16,7 +19,13 @@ export class AuthMailService {
       : undefined,
   });
 
+  private readonly logger = new Logger(AuthMailService.name);
+
   async sendMail(to: string, code: string): Promise<void> {
+    if (!process.env.SMTP_HOST) {
+      this.logger.warn(`[DEV] Code 2FA pour ${to}: ${code}`);
+      return;
+    }
     await this.transporter.sendMail({
       from: process.env.MAIL_FROM || 'noreply@localhost',
       to,

@@ -351,7 +351,7 @@ export class AuthService {
       where: { id: user.id },
       data: {
         twoFactorOtpHash: otpHash,
-        twoFactorOptExpires: expiresAt,
+        twoFactorOtpExpires: expiresAt,
         twoFactorOtpAttempts: 0,
       },
     });
@@ -383,9 +383,11 @@ export class AuthService {
       throw new UnauthorizedException('Missing 2FA challenge');
     }
 
-    let payload : {sub: number; purpose?: string};
+    let payload: { sub: number; purpose?: string };
     try {
-      payload =  await this.jwt.verifyAsync<{ sub: number; purpose?: string }>(challengeToken);
+      payload = await this.jwt.verifyAsync<{ sub: number; purpose?: string }>(
+        challengeToken,
+      );
     } catch {
       throw new UnauthorizedException('Invalid 2FA challenge');
     }
@@ -400,25 +402,25 @@ export class AuthService {
         username: true,
         email: true,
         twoFactorEnabled: true,
-        twoFactorOptHash: true,
-        twoFactorOptExpires: true,
-        twoFactorOptAttempts: true,
+        twoFactorOtpHash: true,
+        twoFactorOtpExpires: true,
+        twoFactorOtpAttempts: true,
       },
     });
 
     if (
       !user ||
       !user.twoFactorEnabled ||
-      !user.twoFactorOptHash ||
-      !user.twoFactorOptExpires
+      !user.twoFactorOtpHash ||
+      !user.twoFactorOtpExpires
     ) {
       throw new UnauthorizedException('2FA is not pending');
     }
 
-    if (user.twoFactorOptAttempts >= 5)
+    if (user.twoFactorOtpAttempts >= 5)
       throw new UnauthorizedException('Too many 2FA attempts');
-    const expiresAt = user.twoFactorOptExpires
-      ? new Date(user.twoFactorOptExpires)
+    const expiresAt = user.twoFactorOtpExpires
+      ? new Date(user.twoFactorOtpExpires)
       : null;
     if (!expiresAt || expiresAt.getTime() < Date.now()) {
       throw new UnauthorizedException('2FA code expired');
@@ -429,10 +431,10 @@ export class AuthService {
       .update(code.trim())
       .digest('hex');
 
-    if (incomingHash !== user.twoFactorOptHash) {
+    if (incomingHash !== user.twoFactorOtpHash) {
       await this.prisma.user.update({
         where: { id: user.id },
-        data: { twoFactoryOptAttempts: { increment: 1 } },
+        data: { twoFactorOtpAttempts: { increment: 1 } },
       });
       throw new UnauthorizedException('Invalid 2FA code');
     }
